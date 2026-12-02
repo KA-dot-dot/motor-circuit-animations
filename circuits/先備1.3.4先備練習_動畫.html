@@ -380,7 +380,7 @@ function buildQ(){const P=PG[pg],q=P.qs[S.qi],n=P.qs.length;
  document.querySelectorAll('[name=o]').forEach(r=>r.onchange=()=>pick(+r.value));
  document.querySelectorAll('.qchip').forEach(b=>b.onclick=()=>goQ(+b.dataset.i));
  $('#qn').onclick=()=>goQ(S.qi+1<n?S.qi+1:0)}
-function hold(id,v){if(!!S[id]!==!!v)sfxBtn(!!v);if(v&&id=='pb1'&&S.rev&&S.t1c&&S.mc2)S.ev.re=NOW();S[id]=v;if(v&&id=='pb2'&&S.pb1)S.ev.both=1;if(!v&&id=='pb1')S.ev.pb1up=1;solve();render()}
+function hold(id,v){if(!!S[id]!==!!v)sfxBtn(!!v);if(v&&id=='pb1'&&S.rev&&S.t1c&&S.mc2)S.ev.re=NOW();S[id]=v;if(v&&((id=='pb2'&&S.pb1)||(id=='pb1'&&S.pb2)))S.ev.both=1;if(!v&&id=='pb1')S.ev.pb1up=1;solve();render()}
 function show(i){pg=i;const P=PG[i],d=S.delay||3;S={snd:null,delay:d,rev:0,qi:0,pred:null,done:0,res:'',t:{},ev:{},prev:null};Object.assign(S,base());
  document.querySelectorAll('#tabs button').forEach((b,j)=>b.setAttribute('aria-selected',j+1==i));
  $('#nw').innerHTML=P.nw;$('#hint').textContent=P.hint+'Tab 聚焦後按 Enter 也可以。鍵盤:a＝第一顆按鈕,s＝第二顆按鈕(按住);空白鍵＝暫停／繼續。';document.querySelectorAll('#lg li[data-pg]').forEach(li=>li.hidden=!li.dataset.pg.split(',').includes(String(i)));$('#note').textContent=typeof P.note=='function'?P.note():P.note;
