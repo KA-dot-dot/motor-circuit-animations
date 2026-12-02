@@ -195,7 +195,7 @@ function draw(){
   C.forEach(function(c){
     var cols=D[c.t],n=cols.length,g=el('g',{transform:'translate('+c.x+' '+c.y+') rotate('+(c.r||0)+' '+18*n+' 30)','data-cg':c.id},gP),vt=(c.r||0)%180!==0;
     el('rect',{x:0,y:0,width:36*n,height:60,rx:5,'class':'bx'+(CAT[c.t]?' c'+CAT[c.t]:'')+(c.t==='OL'&&st.tr?' trp':'')+(sel===c.id?' sel':''),'data-c':c.id},g);
-    el('text',{x:c.x+18*n,y:nmY(c),'class':'nm'+(st.p[c.id]?' pr':''),'text-anchor':'middle','data-nm':c.id},gP).textContent=c.id+lbl(c);
+    el('text',{x:c.x+18*n,y:nmY(c),'class':'nm'+((st.p[c.id]||vh[c.id])?' pr':''),'text-anchor':'middle','data-nm':c.id},gP).textContent=c.id+lbl(c);
     cols.forEach(function(q,i){
       var x=18+36*i,k=q[2];
       if(k==='coil'||k==='load'){el('circle',{cx:x,cy:30,r:10,'class':'lc'+(R&&R.on[c.id]?' on':'')},g);}
@@ -296,8 +296,20 @@ window.addEventListener('pointermove',function(e){
 });
 /* 執行模式按住的按鈕依指標編號記錄:多指可同時按不同按鈕,各自放開才釋放(原本只記一個 drag,先放開的那根手指會讓按鈕卡在按下) */
 var prs={};
+/* 2026-12-02 修:放開按鈕時電氣上立刻斷開(原本電氣也多撐 260 ms,點一下限時電驛線圈會多通電約 0.2 秒而開始計時);260 ms 只保留在畫面(名稱變紅、狀態 chip)。
+   放開前先用 fastSettle() 在「仍按住」的狀態把連鎖做完,所以自保持、兩級以上的電驛連鎖仍然點一下就鎖得住 */
+var vh={};
+function fastSettle(){for(var i=0;i<12;i++){var r=solve(),ch=false,nn=0;if(r.short){return;}
+  C.forEach(function(c){if(D[c.t][0][2]==='coil'){var v=!!r.on[c.id];if(v!==!!st.c[c.id]){st.c[c.id]=v;ch=true;sfx(c,v,(parseInt(c.id.replace(/\D/g,''),10)||1)-1,(nn++)*.012);}
+    if(c.t==='TF'){if(v){st.t[c.id]=0;if(!st.d[c.id]){st.d[c.id]=true;ch=true;}}}else{if(!v){st.t[c.id]=0;if(st.d[c.id]){st.d[c.id]=false;ch=true;}}}}});
+  if(!ch){return;}}}
 function relPress(e){var id=prs[e.pointerId];if(id===undefined){return false;}delete prs[e.pointerId];
-  setTimeout(function(){if(Object.keys(prs).some(function(k){return prs[k]===id;})){return;}st.p[id]=false;sfxBtn(false);settle();},Math.max(0,260-(performance.now()-at[id])));return true;}
+  if(Object.keys(prs).some(function(k){return prs[k]===id;})){return true;}
+  var ms=Math.max(0,260-(performance.now()-at[id]));
+  if(!paused){fastSettle();}
+  st.p[id]=false;sfxBtn(false);
+  if(ms>0){vh[id]=true;setTimeout(function(){vh[id]=false;render();},ms);}
+  settle();return true;}
 function endDrag(e,cancel){
   if(relPress(e)){return;}
   if(!drag||drag.id!==e.pointerId){return;}var d=drag;drag=null;gT.innerHTML='';if(d.c&&hist.length&&hist[hist.length-1]===snap()){hist.pop();}
@@ -465,7 +477,7 @@ function drawTB(){
       el('circle',{cx:o[r][0],cy:o[r][1],r:7,'class':'tr '+(r===prim(k)?'t1':'t2')+(isp?' pd':''),'data-k':k,'data-r':r},gP);
       if(isp){el('circle',{cx:o[r][0],cy:o[r][1],r:13,'class':'pdr'},gP);}vmRing(gP,o[r][0],o[r][1],k,r);});});
   LY.hd.forEach(function(h){var c=h.c,g=GEO(h.z,h.s),v=h.z==='E',k0=D[c.t][0][2],
-    on=((k0==='coil'||k0==='load')&&R&&R.on[c.id])||st.p[c.id]||(c.t==='COS'&&sp(c.id)>0)||(c.t==='PX'&&st.px[c.id]),
+    on=((k0==='coil'||k0==='load')&&R&&R.on[c.id])||st.p[c.id]||vh[c.id]||(c.t==='COS'&&sp(c.id)>0)||(c.t==='PX'&&st.px[c.id]),
     x=v?g.x0:30+h.c0*24,y=v?40+h.c0*30:g.y0,w=v?14:h.n*24-2,hh=v?h.n*30-2:14,cx=x+w/2,cy=y+hh/2;
     el('rect',{x:x,y:y,width:w,height:hh,rx:3,'class':'bx'+(CAT[c.t]?' c'+CAT[c.t]:'')+(on?' on':'')+(c.t==='OL'&&st.tr?' trp':'')+(sel===c.id?' sel':''),'data-c':c.id},gP);
     /* 執行模式:標題格太小(約 14 單位),在它外側加一塊看不見的放大點擊區(上、下端子台往上擴,右側端子台往左擴;不蓋到螺絲) */
