@@ -332,7 +332,11 @@ body.qzmode #fig{min-width:0}
 /* UX-1(2026-10-29,方案甲):「已暫停」膠囊移到畫面底部並可點(點一下繼續)。原本在頂端,手機上會蓋住頂端的「−」(步驟頁)或被固定圖卡蓋住(選擇題頁)。
    用 body #pausePill(特異度高於各原檔的 #pausePill / .pausepill);3 號原本是 pointer-events:none,移位與開啟點擊必須同時做 */
 body #pausePill{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);pointer-events:auto;cursor:pointer;z-index:30;white-space:nowrap;max-width:calc(100vw - 24px)}
+#qzFaultMsg{display:none}
+body.qz-faulted #qzFaultMsg{display:block}
+body.qz-faulted #msgTitle,body.qz-faulted #msgBody,body.qz-faulted #mT,body.qz-faulted #mB{display:none}
 </style>
+
 <style id="stCss">
 /* 測試步驟模式的左右兩欄版面(2026-10-26 試做):左欄=測試步驟卡+操作區,右欄=控制電路,下排=主電路與目前狀態 */
 #stLayout{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start;min-width:0;max-width:100%}
@@ -1144,11 +1148,17 @@ function setFault(f){
   }
   curF=f||null;lastE=S.edges();lastL=S.loads();lastE0=lastE[0];lastL0=lastL[0];
   $('qzPill').hidden=!active;
+  document.body.classList.toggle('qz-faulted',!!active);
   S.settle();
   refreshReads();
 }
 /* 有些電路的測試步驟會點分頁鈕而重建電路(edges 換成新陣列),故障要跟著重新注入 */
 setInterval(function(){var e=S.edges(),l=S.loads();if(curF&&(e!==lastE||l!==lastL||e[0]!==lastE0||l[0]!==lastL0)){setFault(curF);}},40);
+/* 故障狀態下,各電路的狀態說明是依正常邏輯寫的,會和現象矛盾,改顯示中性文字(10 號用 mT/mB) */
+(function(){var t=$('msgTitle')||$('mT'),b=$('msgBody')||$('mB');if(!t||!b){console.warn('qz: 找不到狀態說明');return;}
+ var d=document.createElement('div');d.id='qzFaultMsg';var x=document.createElement(t.tagName),y=document.createElement(b.tagName);
+ x.className=t.className;y.className=b.className;x.textContent='故障模擬中';y.textContent='這是有故障的電路,請看燈號和接觸器實際的動作。';
+ d.appendChild(x);d.appendChild(y);t.parentNode.insertBefore(d,t);})();
 function faultOf(q){return q.t==='故障'?q.opts[q.ans].f:null;}
 
 /* ---- 畫面:虛線框、量電壓測點 ---- */

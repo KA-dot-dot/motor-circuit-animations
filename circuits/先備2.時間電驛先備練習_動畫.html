@@ -135,7 +135,7 @@ var C=[
  ask:[['計時到時 MC 是怎麼斷電的?','T1 b 接點打開,切斷自保路徑,MC、T1 一起斷電;T1 復歸後 b 接點又閉合,可再按 ON。'],['若把 T1 b 換成 T1 a 會怎樣?','T1 a 要計時到才閉合,但 T1 要 MC 通電才會計時,所以永遠啟動不了。']]},
 {n:'③ 二級自動交替',goal:'重點:T1 a 叫下一級上場、MC2 b(互鎖)讓上一級下場、T2 b 讓下一級結束並交回。這是第 8 題去掉 OL、蜂鳴器、綠燈的版本。',
  cols:[{e:P(L('ON','a'),L('X','a')),o:['X']},{e:S(L('X','a'),L('MC2','b')),o:['MC1','T1','RL']},{e:S(L('X','a'),P(L('T1','a'),L('MC2','a'))),o:['T2',{n:'MC2',pre:L('T2','b')}]}],
- ask:[['T1 計時到,為什麼 MC1 會斷電?','MC2 通電,接在 MC1、T1 路徑上的 MC2 b 接點(互鎖)打開。'],['T2 計時到,為什麼 MC1 又通電?','T2 b 接點打開使 MC2 斷電,MC2 b 接點恢復閉合,MC1、T1 重新通電。'],['想一想:要接成三級循環(第 7 題)要怎麼改?','每級的 T a 接點叫下一級,由「下下級」的 b 接點切斷自己,T3 a 再接回第一級的啟動路徑。']]}];
+ ask:[['T1 計時到,為什麼 MC1 會斷電?','MC2 通電,接在 MC1、T1 路徑上的 MC2 b 接點(互鎖)打開。'],['T2 計時到,為什麼 MC1 又通電?','T2 b 接點打開使 MC2 斷電,MC2 b 接點恢復閉合,MC1、T1 重新通電。'],['想一想:要接成三級循環(第 7 題)要怎麼改?','每級的 T a 接點叫下一級,由「下一級」的 b 接點切斷自己,T3 a 再接回第一級的啟動路徑。']]}];
 var cur=0,st,setSec={T1:3,T2:3},paused=false,gW,gD,gP,gL,W_,acts,coilEls,lampEls,tms,pbEls,chipRefs,TERMS=[],OBS=[],down={},relT={},downAt={},relPend={},last=0;
 function resetSt(){st={power:true,p:{},c:{},t:{T1:0,T2:0},d:{},flow:st?st.flow:false}}
 function ob(x,y,w,h){OBS.push([x,y,x+w,y+h])}

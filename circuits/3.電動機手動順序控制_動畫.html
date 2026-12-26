@@ -458,7 +458,11 @@ body.qzmode #fig{min-width:0}
 /* UX-1(2026-10-29,方案甲):「已暫停」膠囊移到畫面底部並可點(點一下繼續)。原本在頂端,手機上會蓋住頂端的「−」(步驟頁)或被固定圖卡蓋住(選擇題頁)。
    用 body #pausePill(特異度高於各原檔的 #pausePill / .pausepill);3 號原本是 pointer-events:none,移位與開啟點擊必須同時做 */
 body #pausePill{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);pointer-events:auto;cursor:pointer;z-index:30;white-space:nowrap;max-width:calc(100vw - 24px)}
+#qzFaultMsg{display:none}
+body.qz-faulted #qzFaultMsg{display:block}
+body.qz-faulted #msgTitle,body.qz-faulted #msgBody,body.qz-faulted #mT,body.qz-faulted #mB{display:none}
 </style>
+
 <style id="stCss">
 /* 測試步驟模式的左右兩欄版面(2026-10-26 試做):左欄=測試步驟卡+操作區,右欄=控制電路,下排=主電路與目前狀態 */
 #stLayout{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start;min-width:0;max-width:100%}
@@ -1938,7 +1942,7 @@ var Q=[
         {t:'PB1 被按下去，BZ 這一路就接到電源而發出聲音',z:'PB1 按鈕(進階)'},
         {t:'WL 白燈一通電，BZ 也跟著一起通電，然後發出聲音',z:'WL 白燈(進階)'}],
   ans:0,hint:'BZ 的下端接到 OL 的哪個端子？OL 跳脫時哪個端子才會接通？',demo:'P PB2;W 700;C trip;W 1500',
-  why:['BZ 的下端接到 OL 的 98 端子。','OL 正常時，動作桿接通 96，電流走正常的匯流線；OL 跳脫後，動作桿離開 96、改接 98，匯流線失去電源，BZ 這一路經 98 接到 T 線而通電發聲。'],
+  why:['BZ 的下端接到 OL 的 98 端子。','OL 正常時，動作桿接通 96，電流走正常的匯流線；OL 跳脫後，動作桿離開 96、改接 98，匯流線和 T 線斷開，BZ 這一路經 98 接到 T 線而通電發聲。'],
   stages:[{cap:'OL 跳脫：MC 全部斷電，BZ 響',run:'P PB2;W 700;C trip;W 1500',hold:600},
           {cap:'看虛線框:OL 改接 98，BZ 經 98 接到 T 線而發聲',flow:true,hold:3500,marks:[M('OL'),M('BZ 蜂鳴器(進階)')]}]},
 
@@ -1999,10 +2003,10 @@ var Q=[
         {t:'MC2 要等 PB2 放開之後才會斷電，所以比 MC1 慢了幾秒',z:'PB2 按鈕(3.4)'},
         {t:'MC1 斷電後常閉接點接通，T1 才開始計時，計時到 MC2 才斷電',z:['MC1 常閉接點(3.4)','T1 線圈(3.4)']},
         {t:'T2 計時完成後，T2 的接點才切斷 MC2 的電源，所以才晚斷電',z:'T2 線圈(3.4)'}],
-  ans:2,hint:'停止的順序和啟動一樣。MC2 要等 T1 計時，T1 什麼時候才開始計時？',demo:'P PB1;WI #selDelay;WI #selDelay;P PB2;W 3900',
+  ans:2,hint:'停止的順序和啟動一樣。MC2 要等 T1 計時，T1 什麼時候才開始計時？',demo:'P PB1;WI #selDelay;WI #selDelay;P PB2;W 7000',
   why:['按 PB2 後 X1 斷電，MC1 先斷電；MC1 的常閉接點（圖上 T1 線圈右上方標 MC1 的那一顆）跟著接通。','T1 線圈這時才有電、開始計時，計時到了 MC2 才斷電；MC2 斷電後 T2 再開始計時，MC3 最後斷電。','所以停止順序和啟動順序一樣，每一級之間隔一段延時。'],
   stages:[{cap:'按 PB2:MC1 先斷電，MC2、MC3 還亮，T1 開始計時',run:'P PB1;WI #selDelay;WI #selDelay;P PB2;W 1200',flow:true,hold:1200,marks:[M('MC1 常閉接點(3.4)'),M('T1 線圈(3.4)')]},
-          {cap:'T1 計時到，MC2 才斷電；之後 T2 計時，MC3 最後斷電',run:'P PB1;WI #selDelay;WI #selDelay;P PB2;W 3900',flow:true,hold:1500,marks:[M('T1 線圈(3.4)'),M('MC2 線圈(3.4)')]}]},
+          {cap:'T1 計時到，MC2 才斷電；之後 T2 計時，MC3 最後斷電',run:'P PB1;WI #selDelay;WI #selDelay;P PB2;W 7000',flow:true,hold:1500,marks:[M('T1 線圈(3.4)'),M('MC2 線圈(3.4)')]}]},
 
  {t:'原理',meth:['look'],tab:'tabC33',
   stem:'把 COS 撥到 PL3，運轉中 OL 跳脫：PL3 亮、BZ 不響。為什麼？',
@@ -2025,7 +2029,7 @@ var Q=[
   why:['正常時，T1 計時完成後，T1 的常開接點（MC2 那一列上方那顆）閉合，MC2 才會通電。','現在 T1 的數字已經跑滿，MC2 還是不通電、PL2 不亮，表示是這顆接點沒有接通。','若是 MC2 線圈燒毀，PL2 會亮；若是 MC2 常閉接點或 MC1 常開接點開路，T1 根本不會開始計時。']},
 
  {t:'故障',meth:['look'],tab:'tabC33',
-  stem:'三台都在運轉，按 PB2：MC1、MC2 同時斷電，只有 MC3 多亮了幾秒才斷電。故障點在哪裡？',
+  stem:'三台都在運轉，按 PB2：MC1、MC2 同時斷電，只有 MC3 多通電幾秒才斷電。故障點在哪裡？',
   opts:[{t:'T1 常閉接點（MC2 那一列下方那顆）開路',f:{open:['e1t|e1b']},z:'T1 限時常閉接點(3.4)'},
         {t:'T2 常閉接點（MC3 那一列下方那顆）開路',f:{open:['e2t|e2b']},z:'T2 限時常閉接點(3.4)'},
         {t:'MC2 常閉接點（T2 線圈那一列）開路',f:{open:['c2ct|c2cb']},z:'MC2 常閉接點(T2 列)(3.4)'},
@@ -2063,11 +2067,17 @@ function setFault(f){
   }
   curF=f||null;lastE=S.edges();lastL=S.loads();lastE0=lastE[0];lastL0=lastL[0];
   $('qzPill').hidden=!active;
+  document.body.classList.toggle('qz-faulted',!!active);
   S.settle();
   refreshReads();
 }
 /* 有些電路的測試步驟會點分頁鈕而重建電路(edges 換成新陣列),故障要跟著重新注入 */
 setInterval(function(){var e=S.edges(),l=S.loads();if(curF&&(e!==lastE||l!==lastL||e[0]!==lastE0||l[0]!==lastL0)){setFault(curF);}},40);
+/* 故障狀態下,各電路的狀態說明是依正常邏輯寫的,會和現象矛盾,改顯示中性文字(10 號用 mT/mB) */
+(function(){var t=$('msgTitle')||$('mT'),b=$('msgBody')||$('mB');if(!t||!b){console.warn('qz: 找不到狀態說明');return;}
+ var d=document.createElement('div');d.id='qzFaultMsg';var x=document.createElement(t.tagName),y=document.createElement(b.tagName);
+ x.className=t.className;y.className=b.className;x.textContent='故障模擬中';y.textContent='這是有故障的電路,請看燈號和接觸器實際的動作。';
+ d.appendChild(x);d.appendChild(y);t.parentNode.insertBefore(d,t);})();
 function faultOf(q){return q.t==='故障'?q.opts[q.ans].f:null;}
 
 /* ---- 畫面:虛線框、量電壓測點 ---- */

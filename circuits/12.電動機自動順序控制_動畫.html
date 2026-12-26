@@ -334,7 +334,11 @@ body.qzmode #fig{min-width:0}
 /* UX-1(2026-10-29,方案甲):「已暫停」膠囊移到畫面底部並可點(點一下繼續)。原本在頂端,手機上會蓋住頂端的「−」(步驟頁)或被固定圖卡蓋住(選擇題頁)。
    用 body #pausePill(特異度高於各原檔的 #pausePill / .pausepill);3 號原本是 pointer-events:none,移位與開啟點擊必須同時做 */
 body #pausePill{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);pointer-events:auto;cursor:pointer;z-index:30;white-space:nowrap;max-width:calc(100vw - 24px)}
+#qzFaultMsg{display:none}
+body.qz-faulted #qzFaultMsg{display:block}
+body.qz-faulted #msgTitle,body.qz-faulted #msgBody,body.qz-faulted #mT,body.qz-faulted #mB{display:none}
 </style>
+
 <style id="stCss">
 /* 測試步驟模式的左右兩欄版面(2026-10-26 試做):左欄=測試步驟卡+操作區,右欄=控制電路,下排=主電路與目前狀態 */
 #stLayout{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start;min-width:0;max-width:100%}
@@ -1046,7 +1050,7 @@ function P(stem,opts,ans,hint,demo,why,zs){return {t:'原理',meth:['look'],stem
   stages:[{cap:'看虛線框標出的元件',run:demo,flow:true,hold:1500,marks:zs.map(function(n){return M(n);})}]};}
 function F(meth,stem,opts,ans,hint,demo,why,z){return {t:'故障',meth:[meth],stem:stem,opts:opts,ans:ans,hint:hint,demo:demo,why:why,mark:M(z)};}
 var ZONE={'PB2 按鈕':Z([180,180,44,42]),'MC1 接點(PB2 旁)':CT(248,200),'MC2 常閉接點':CT(190,320),'T1 延時 b 接點':Z([354,80,40,40]),'T1 延時 a 接點':Z([412,80,40,40]),
- 'MC3 接點(MC1 列)':CT(364,200),'MC3 常閉接點':CT(422,320),'T1 瞬時接點':CT(538,200),'MC3 線圈':CL(190,500),'MC1 線圈':CL(364,500),'MC2 線圈':CL(422,500),'T1 線圈':CL(538,500),'MC2 線圈上方導線':Z([414,396,74,50])};
+ 'MC3 接點(MC1 列)':CT(364,200),'MC3 常閉接點':CT(422,320),'T1 瞬時接點':CT(538,200),'MC3 線圈':CL(190,500),'MC1 線圈':CL(364,500),'MC2 線圈':CL(422,500),'T1 線圈':CL(538,500),'MC2 線圈上方導線':Z([404,396,84,124])};
 var PTS=[[1,'i',422,160,'T1 延時 a 接點下方'],[2,'F2',422,360,'MC3 常閉接點下方'],[3,'MC2t',422,465,'MC2 線圈上端']];
 var R='P PB2;WI #sT1;W 1800';
 var Q=[
@@ -1054,10 +1058,10 @@ P('換段時 MC1 會先斷電，為什麼 T1 不會跟著斷電？',[O('T1 時�
  '看 T1 線圈上方有哪兩個接點可以供電。',R,['T1 線圈上方有 T1 瞬時接點和 MC1 接點兩條路。','換段時 MC1 暫時斷電，仍可經 T1 瞬時接點供電。'],['T1 瞬時接點','T1 線圈']),
 P('換段時 MC3 和 MC2 為什麼不會同時通電？',[O('兩列各有對方的常閉接點，互相擋住',['MC2 常閉接點','MC3 常閉接點']),O('T1 的線圈一次只能讓一個接觸器通電','T1 線圈'),O('PB2 放開後，MC3 那一列就永遠沒電','PB2 按鈕'),O('MC1 接點會同時切斷 MC3 和 MC2 兩列','MC1 接點(PB2 旁)')],0,
  '找一找 MC3 列和 MC2 列的常閉接點是誰的。',R,['MC3 列有 MC2 的常閉接點，MC2 列有 MC3 的常閉接點。','一個通電時另一列就被打開，這就是互鎖。'],['MC2 常閉接點','MC3 常閉接點']),
-F('look','啟動後第一段正常，但 T1 時間到後全部斷電，回到 PL4 亮。哪裡故障？',[O('MC2 線圈燒毀，內部導線已經斷掉','MC2 線圈',{coil:'MC2'}),O('MC2 列的 MC3 常閉接點接觸不良','MC3 常閉接點',E('k8')),O('T1 線圈燒毀，內部導線已經斷掉','T1 線圈',{coil:'T1'}),O('T1 線圈上方的瞬時接點接觸不良','T1 瞬時接點',E('k9'))],3,
+F('look','啟動後第一段正常，但 T1 時間到後，連 T1 也斷電，電路全部停止，只剩 PL4 亮。哪裡故障？',[O('MC2 線圈燒毀，內部導線已經斷掉','MC2 線圈',{coil:'MC2'}),O('MC2 列的 MC3 常閉接點接觸不良','MC3 常閉接點',E('k8')),O('T1 線圈燒毀，內部導線已經斷掉','T1 線圈',{coil:'T1'}),O('T1 線圈上方的瞬時接點接觸不良','T1 瞬時接點',E('k9'))],3,
  '換段時 MC1 會暫時斷電，這時 T1 靠什麼保持？',R,['換段時 MC1 先斷電，T1 要靠自己的瞬時接點保持。','瞬時接點接觸不良，T1 跟著斷電，電路就全部停止。'],'T1 瞬時接點'),
-F('look','按住 PB2 約 1 秒後放開：MC3、MC1 立刻斷電，只剩 T1 通電。哪裡故障？',[O('MC1 列的 MC3 常開接點接觸不良','MC3 接點(MC1 列)',E('k5')),O('PB2 旁邊的 MC1 常開接點接觸不良','MC1 接點(PB2 旁)',E('k1')),O('T1 線圈上方的瞬時接點接觸不良','T1 瞬時接點',E('k9')),O('MC3 列的 MC2 常閉接點接觸不良','MC2 常閉接點',E('k2'))],1,
- '放開 PB2 後，MC3 要靠哪一個接點繼續通電？','D PB2;W 1200;U PB2;W 1200',['放開 PB2 後，MC3 要靠旁邊的 MC1 常開接點保持。','這個接點接觸不良，MC3 斷電，MC1 也跟著斷電。'],'MC1 接點(PB2 旁)'),
+F('look','按住 PB2 約 1 秒後放開：MC3、MC1 立刻斷電，T1 時間到之前只剩 T1 通電、PL4 亮。哪裡故障？',[O('MC1 列的 MC3 常開接點接觸不良','MC3 接點(MC1 列)',E('k5')),O('PB2 旁邊的 MC1 常開接點接觸不良','MC1 接點(PB2 旁)',E('k1')),O('T1 線圈上方的瞬時接點接觸不良','T1 瞬時接點',E('k9')),O('MC3 列的 MC2 常閉接點接觸不良','MC2 常閉接點',E('k2'))],1,
+ '放開 PB2 後，MC3 要靠哪一個接點繼續通電？','D PB2;W 800;U PB2;W 500',['放開 PB2 後，MC3 要靠旁邊的 MC1 常開接點保持。','這個接點接觸不良，MC3 斷電，MC1 也跟著斷電。'],'MC1 接點(PB2 旁)'),
 F('volt','T1 時間到後 MC3 斷電、T1 通電，但 MC2、PL2 沒有反應。請量電壓判斷。',[O('MC2 列的 T1 延時 a 接點接觸不良','T1 延時 a 接點',E('t6')),O('MC3 常閉接點下方到線圈的導線斷線','MC2 線圈上方導線',{open:['F2|MC2t','F2|PL2t']}),O('MC2 列的 MC3 常閉接點接觸不良','MC3 常閉接點',E('k8')),O('MC2 線圈燒毀，內部導線已經斷掉','MC2 線圈',{coil:'MC2'})],2,
  '由上往下量，找電壓從 220 V 變 0 V 的地方。',R,['第 1 點有 220 V，第 2 點變成 0 V。','斷開的地方在兩點之間，就是 MC3 常閉接點。'],'MC3 常閉接點')];
 window.__FIGH='none';   /* 只有測試步驟頁:圖不縮到視窗高度,寬度上限 540 px;選擇題頁照一般電路 */
@@ -1080,11 +1084,17 @@ function setFault(f){
   }
   curF=f||null;lastE=S.edges();lastL=S.loads();lastE0=lastE[0];lastL0=lastL[0];
   $('qzPill').hidden=!active;
+  document.body.classList.toggle('qz-faulted',!!active);
   S.settle();
   refreshReads();
 }
 /* 有些電路的測試步驟會點分頁鈕而重建電路(edges 換成新陣列),故障要跟著重新注入 */
 setInterval(function(){var e=S.edges(),l=S.loads();if(curF&&(e!==lastE||l!==lastL||e[0]!==lastE0||l[0]!==lastL0)){setFault(curF);}},40);
+/* 故障狀態下,各電路的狀態說明是依正常邏輯寫的,會和現象矛盾,改顯示中性文字(10 號用 mT/mB) */
+(function(){var t=$('msgTitle')||$('mT'),b=$('msgBody')||$('mB');if(!t||!b){console.warn('qz: 找不到狀態說明');return;}
+ var d=document.createElement('div');d.id='qzFaultMsg';var x=document.createElement(t.tagName),y=document.createElement(b.tagName);
+ x.className=t.className;y.className=b.className;x.textContent='故障模擬中';y.textContent='這是有故障的電路,請看燈號和接觸器實際的動作。';
+ d.appendChild(x);d.appendChild(y);t.parentNode.insertBefore(d,t);})();
 function faultOf(q){return q.t==='故障'?q.opts[q.ans].f:null;}
 
 /* ---- 畫面:虛線框、量電壓測點 ---- */
