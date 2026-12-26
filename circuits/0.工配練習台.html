@@ -58,7 +58,7 @@ body.vmon:not(.wm) .tr,body.vmon:not(.wm) .th{pointer-events:all}body.vmon:not(.
 #vmRead{margin:0 0 8px;padding:8px 12px;border:1px solid var(--ln);border-radius:8px;background:var(--p);line-height:1.5}#vmRead .v{font-weight:700;font-variant-numeric:tabular-nums}#vmRead .v220{color:var(--on)}#vmRead .v0{color:var(--mu)}
 </style></head><body class="wm">
 <div id="pz" hidden>已暫停</div><div id="tst" hidden></div><main class="wrap">
-<h1>工配練習台（控制電路）</h1>
+<div class="thHead"><h1>工配練習台（控制電路）</h1><button type="button" id="btnTheme"></button></div>
 <div class="hint"><span id="sub"></span><button id="bh" type="button" aria-expanded="false" aria-controls="hp">說明</button></div>
 <div class="card" id="hp" hidden><ul>
 <li><b>接線</b>點一個端子、再點另一個端子；電腦也可以從端子拖到端子。每個端子最多接 2 條線。</li>
@@ -533,4 +533,16 @@ $('bh').addEventListener('click',function(){var p=$('hp'),o=p.hidden;p.hidden=!o
 $('bd').addEventListener('click',function(){var t=selW;if(!t||W.indexOf(t)<0){return;}mark();W.splice(W.indexOf(t),1);toast('已刪除導線，可按「復原上一步驟」。');settle();});
 aHint();loadYD();
 })();
-</script></body></html>
+</script><style>.thHead{display:flex;align-items:center;gap:8px;margin-bottom:6px}.thHead h1{flex:1;min-width:0}#btnTheme{flex:none;white-space:nowrap}</style>
+<script id="thJs">
+/* 淺色／深色切換:預設跟著系統,按鈕切換(改 <html data-theme>,配色沿用上面既有規則);不使用瀏覽器儲存,重新整理回到系統設定 */
+(function(){'use strict';
+var b=document.getElementById('btnTheme'),root=document.documentElement;if(!b){return;}
+var mq=matchMedia('(prefers-color-scheme: dark)');
+function isDark(){var t=root.getAttribute('data-theme');return t?t==='dark':mq.matches;}
+function label(){b.textContent=isDark()?'☀ 淺色':'☾ 深色';}
+b.addEventListener('click',function(){var d=!isDark();root.setAttribute('data-theme',d?'dark':'light');root.style.colorScheme=d?'dark':'light';label();});
+mq.addEventListener('change',label);label();
+})();
+</script>
+</body></html>
