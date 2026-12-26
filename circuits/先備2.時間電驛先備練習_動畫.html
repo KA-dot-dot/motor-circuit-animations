@@ -98,7 +98,7 @@ body.paused .w.hot{animation-play-state:paused}
 </head><body>
 <div id="pausePill" hidden>已暫停</div>
 <main class="wrap">
-<h1>時間電驛先備練習</h1>
+<div class="thHead"><h1>時間電驛先備練習</h1><button type="button" class="btn" id="btnTheme"></button></div>
 <p class="sub">為第 7、8 題暖身。按圖上的 ON 啟動(鍵盤 s),OFF 停止(鍵盤 a)。先想一想會怎麼動,再按按鈕驗證。</p>
 <section class="card tsCard" id="tsCard" aria-label="測試步驟">
 <h2>測試步驟</h2>
@@ -544,6 +544,22 @@ anchor.parentNode.insertBefore(bn,anchor.nextSibling);anchor.parentNode.insertBe
 var pend=false;
 new MutationObserver(function(){if(pend){return;}pend=true;Promise.resolve().then(function(){pend=false;rebuild();});}).observe(svg.querySelector('#wires'),{childList:true});
 rebuild();
+})();
+</script>
+<style>.thHead{display:flex;align-items:center;gap:8px}.thHead h1{flex:1;min-width:0}#btnTheme{flex:none;white-space:nowrap}</style>
+<script id="thJs">
+/* 淺色／深色切換(做法同 tools/assets/theme.js):預設跟著系統,按鈕切換;不使用瀏覽器儲存,重新整理回到系統設定 */
+(function(){'use strict';
+var b=document.getElementById('btnTheme');if(!b){return;}
+var mq=matchMedia('(prefers-color-scheme: dark)'),dark=null,list=[],seen=new WeakSet();
+function walk(rs){for(var i=0;i<rs.length;i++){var r=rs[i];if(r.media&&r.cssRules&&!seen.has(r)&&/prefers-color-scheme/.test(r.media.mediaText)){seen.add(r);list.push([r,r.media.mediaText]);}if(r.cssRules){walk(r.cssRules);}}}
+function isDark(){return dark===null?mq.matches:dark;}
+function label(){b.textContent=isDark()?'☀ 淺色':'☾ 深色';}
+b.addEventListener('click',function(){dark=!isDark();
+  Array.prototype.forEach.call(document.styleSheets,function(s){try{walk(s.cssRules);}catch(e){}});
+  list.forEach(function(a){a[0].media.mediaText=a[1].replace(/\(prefers-color-scheme:\s*(dark|light)\)/g,function(x,w){return (w==='dark')===dark?'(min-width: 0px)':'(max-width: 0px)';});});
+  document.documentElement.style.colorScheme=dark?'dark':'light';label();});
+mq.addEventListener('change',label);label();
 })();
 </script>
 </body></html>

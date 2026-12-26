@@ -1,0 +1,1604 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>電動機自動順序控制動畫</title>
+<style>
+:root{color-scheme:light;--bg:#f2f5f8;--panel:#fff;--ink:#18212d;--muted:#556172;--line:#d3dbe5;--wire:#3a3a3a;--dot:#111;--lbl:#222;--term:#cde8f5;--tint:#cde8f5;--on:#d8352a;--flow:#ee8a22;--accent:#1d5fa6;--onaccent:#fff;--bz:#ff9d2e;--font:"Noto Sans TC","Microsoft JhengHei","PingFang TC",system-ui,-apple-system,"Segoe UI",sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#10151b;--panel:#18202a;--ink:#e8edf3;--muted:#9aa7b8;--line:#2b3643;--wire:#b6c1ce;--dot:#e8edf3;--lbl:#e8edf3;--term:#2d5167;--tint:#26475a;--on:#ff5547;--flow:#ffb04d;--accent:#6aa9ee;--onaccent:#0c1218;--bz:#ffa63d}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#10151b;--panel:#18202a;--ink:#e8edf3;--muted:#9aa7b8;--line:#2b3643;--wire:#b6c1ce;--dot:#e8edf3;--lbl:#e8edf3;--term:#2d5167;--tint:#26475a;--on:#ff5547;--flow:#ffb04d;--accent:#6aa9ee;--onaccent:#0c1218;--bz:#ffa63d}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.6}[hidden]{display:none!important}
+.wrap{max-width:1280px;margin:0 auto;padding-block:12px 24px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font-size:1.25rem;line-height:1.3;margin:0 0 4px;font-weight:700}
+.sub{margin:0 0 10px;color:var(--muted);font-size:.88rem}
+.stage{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start}
+.side{display:grid;gap:12px;min-width:0}.status{order:-1}
+@media (min-width:960px){.stage{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);grid-template-areas:"ctrl ctrl" "main fig" "stat fig" "leg leg"}
+.stage .side{display:contents}.fm{grid-area:main}.fc{grid-area:fig}.controls{grid-area:ctrl;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:10px 14px}.status{grid-area:stat;order:0}.legend{grid-area:leg}
+.controls h2{display:none}.controls .switch{margin:0}.controls .hint{margin:0;flex:1 1 260px;font-size:.8rem}.legend ul{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}.fig{padding:8px}
+h2{font-size:.8rem;letter-spacing:.08em;margin:0 0 10px;color:var(--muted);font-weight:500}
+.controls .row{display:flex;flex-wrap:wrap;gap:8px}
+.btn{font:inherit;padding:8px 14px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;cursor:pointer;min-height:40px}
+.btn:hover:not(:disabled){border-color:var(--accent)}.btn:focus-visible,.switch input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn[aria-pressed="true"]{background:var(--accent);color:var(--onaccent);border-color:var(--accent)}.btn:disabled{opacity:.45;cursor:not-allowed}
+.switch{display:flex;align-items:center;gap:8px;margin-top:12px;cursor:pointer}.switch input{width:18px;height:18px;accent-color:var(--accent)}
+.hint{margin:10px 0 0;color:var(--muted);font-size:.85rem}
+.chips{list-style:none;margin:0 0 12px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px}
+.chips li{display:flex;align-items:center;gap:8px;padding:4px 8px;border:1px solid var(--line);border-radius:8px;font-variant-numeric:tabular-nums;font-size:.85rem}
+.chips i{width:11px;height:11px;border-radius:50%;background:var(--line);flex:none;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 25%,transparent)}
+.chips li.on{border-color:var(--c)}.chips li.on i{background:var(--c)}.chips b{margin-left:auto;font-weight:500;color:var(--muted)}.chips li.on b{color:var(--ink)}
+.msg-title{font-weight:700;margin:0 0 4px}.msg{margin:0;min-height:4.8em}
+.legend ul{list-style:none;margin:0;padding:0;display:grid;gap:8px;font-size:.9rem}.legend li{display:flex;gap:10px;align-items:center}.legend svg{flex:none}
+#fig2{display:block;width:100%;height:auto;max-height:42vh;margin-bottom:6px}#fig{display:block;width:100%;height:auto;max-height:82vh}
+.lb{font:14px Arial,Helvetica,sans-serif;fill:var(--lbl)}.lb.sm{font-size:13px}.lb.big{font-size:16px}
+.w{fill:none;stroke:var(--wire);stroke-width:1.5;stroke-linejoin:miter}
+.w.hot{stroke:var(--flow);stroke-width:2.8;stroke-dasharray:7 5;animation:flow .7s linear infinite}@keyframes flow{to{stroke-dashoffset:-12}}
+.w.live{stroke:var(--flow);stroke-width:2.2}
+.dot{fill:var(--dot)}.term{fill:var(--term);stroke:var(--wire);stroke-width:1.5}.pl{stroke:var(--wire);stroke-width:3}.sl{stroke:var(--wire);stroke-width:2.2}
+.ct .fillb,.ct .outb{display:none}.ct.act .pl,.ct.act .sl{display:none}
+.ct.act:not(.nc) .fillb{display:inline;fill:var(--on);stroke:none}.ct.act.nc .outb{display:inline;fill:none;stroke:var(--on);stroke-width:2.6}
+.ct.live .fillb{display:inline;fill:var(--on);stroke:none}.ct.live .pl{display:none}.ct.live .sl{stroke:var(--panel)}
+.barl{stroke:var(--wire);stroke-width:3}.lever{stroke:var(--wire);stroke-width:2.2}
+.pb{cursor:pointer;outline:none;touch-action:none;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}.pb .bar{transition:transform .1s}
+.pb:not(.nc).pressed .bar{transform:translateX(-11.6px)}.pb.nc.pressed .bar{transform:translateX(-10px)}
+.pb.pressed .barl,.pb.pressed .lever{stroke:var(--on)}.pb.pressed .lb{fill:var(--on);font-weight:700}
+.pb .hit{fill:transparent}@media (hover:hover){.pb:hover .hit{fill:var(--accent);fill-opacity:.14}}.pb:focus-visible .hit{stroke:var(--accent);stroke-width:2;stroke-dasharray:4 3}
+.fuse rect{fill:var(--tint);stroke:var(--wire);stroke-width:2.5}.fuse line{stroke:var(--wire);stroke-width:1.8}
+.coil .body,.lamp .body,.bz .body{fill:var(--tint);stroke:var(--wire);stroke-width:1.8;transition:fill .12s}
+.coil text,.lamp text,.bz text{font:13px Arial,Helvetica,sans-serif;fill:var(--lbl);text-anchor:middle}
+.coil.on .body{fill:var(--on)}.coil.on text{fill:#fff;font-weight:700}
+.lamp .halo{fill:var(--hc);opacity:0;transition:opacity .12s}.lamp.on .halo{opacity:.4}
+.lamp .ray{stroke:var(--wire);stroke-width:1.5;transition:stroke .12s}.lamp.on .ray{stroke:var(--rc);stroke-width:2.6}
+.lamp.on .body{fill:var(--lc)}.lamp.on text{fill:var(--tc);font-weight:700}
+.bz.on .body{fill:var(--bz)}.bz .wave{fill:none;stroke:var(--bz);stroke-width:2.6;stroke-linecap:round;opacity:0}.bz.on .wave{opacity:1}
+.bz.on .wg{animation:shake .14s linear infinite}@keyframes shake{50%{transform:translateX(2px)}}
+.olbar{transform-origin:445px 430px;transition:transform .2s}.olbar line{stroke:var(--wire);stroke-width:3}.olbar line.x{stroke-width:2.2}
+.olbar.tripped{transform:rotate(-24deg)}.olbar.tripped line{stroke:var(--on)}
+.blade{stroke:var(--wire);stroke-width:2.5;stroke-linecap:round}.mech{stroke:var(--wire);stroke-width:1;stroke-dasharray:3 3}
+.th,.tb{fill:var(--panel);stroke:var(--wire);stroke-width:1.5}.th.tripped{stroke:var(--on);stroke-width:2.6}
+.motor .body{fill:var(--tint);stroke:var(--wire);stroke-width:1.8}.motor.run .body{stroke:var(--on);stroke-width:2.8}
+.motor .rot line{stroke:#4a86d8;stroke-width:6;stroke-linecap:round}
+.motor.run .rot{animation:spin .6s linear infinite}.motor.run.rev .rot{animation-direction:reverse}@keyframes spin{to{transform:rotate(360deg)}}
+.motor .mt{font:700 13px Arial,Helvetica,sans-serif;fill:var(--lbl);text-anchor:middle;paint-order:stroke;stroke:var(--tint);stroke-width:3px}
+#pausePill{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);left:50%;transform:translateX(-50%);z-index:5;background:var(--accent);color:var(--onaccent);padding:4px 14px;border-radius:999px;font-size:.85rem}
+body.paused .w.hot,body.paused .bz.on .wg,body.paused .motor.run .rot{animation-play-state:paused}
+@media (prefers-reduced-motion:reduce){.motor.run .rot,.w.hot,.bz.on .wg{animation:none}.w.hot{stroke-dasharray:none}.pb .bar,.olbar{transition:none}}
+</style><style id="tsCss">
+#tsCard{margin-bottom:12px}
+.tsBar{display:flex;align-items:stretch;gap:10px}
+.tsB{flex:none;width:46px;font-size:1.1rem;padding:0}
+.tsMain{flex:1;min-width:0}
+.tsMain p{margin:0}
+.tsHead{font-weight:700;margin-bottom:2px!important}
+.tsHead b{color:var(--accent);margin-right:10px;font-variant-numeric:tabular-nums}
+.tsRow{display:flex;gap:8px;font-size:.92rem;line-height:1.5}
+.tsRow i{flex:none;font-style:normal;color:var(--muted);min-width:2.6em}
+.tsHead em{font-style:normal;color:var(--accent);margin-left:10px;font-weight:400;font-size:.85rem}
+.tsCtl{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-top:8px}
+.tsCtl .btn{min-height:34px;padding:4px 12px}
+.tsCtl .switch{margin:0;font-size:.88rem}
+.tsDots{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.tsDots button{font:inherit;font-size:.78rem;min-width:30px;height:30px;padding:0 4px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--muted);cursor:pointer}
+.tsDots button.v{background:color-mix(in srgb,var(--accent) 22%,var(--panel));color:var(--ink)}
+.tsDots button.c{background:var(--accent);color:var(--onaccent);border-color:var(--accent)}
+.tsHl{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px;animation:tsP 1.1s ease-in-out infinite}
+.pb.tsHl{outline:none;animation:none}
+.pb.tsHl .hit{stroke:var(--accent);stroke-width:2.5;stroke-dasharray:5 3;fill:var(--accent);fill-opacity:.18}
+@keyframes tsP{50%{outline-color:transparent}}
+@media (prefers-reduced-motion:reduce){.tsHl{animation:none}}
+</style>
+<style id="collapseCss">
+/* 手機點按不出現黑底/灰底;按鈕與選擇開關不可選取文字 */
+*{-webkit-tap-highlight-color:transparent}
+.pb,.pb *,.sel,.sel *,.cosg,.cosg *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+/* 卡片右上角收合鈕(倒三角形,收合後轉向右) */
+.card{position:relative}
+.card>h2,.card>h3{padding-right:44px;text-align:left}
+.card.collapsible>h2,.card.collapsible>h3{cursor:pointer}
+.cbtn{position:absolute;top:2px;right:2px;z-index:2;width:36px;height:36px;padding:0;display:grid;place-items:center;border:0;border-radius:8px;background:transparent;color:var(--muted);cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+@media (hover:hover){.cbtn:hover{color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent)}}
+.cbtn:focus{outline:none}
+.cbtn:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.cbtn svg{display:block;transition:transform .18s}
+.card.collapsed>.cbtn svg{transform:rotate(-90deg)}
+.card.collapsed{box-sizing:border-box;min-height:42px}
+.card.collapsed>*:not(h2):not(h3):not(.cbtn){display:none!important}
+.card.collapsed>h2,.card.collapsed>h3{display:block!important;margin:0!important}
+@media (min-width:960px){
+  .card.controls:not(.collapsed){padding-right:52px}
+  .card.controls>h2.xh{display:none}
+}
+@media (prefers-reduced-motion:reduce){.cbtn svg{transition:none}}
+</style>
+<style id="tsAllCss">
+.tsCtl #tsAll[aria-pressed="true"]{background:var(--accent);color:var(--onaccent);border-color:var(--accent)}
+</style>
+<style id="olCss">
+#olhit .olhit{fill:none;stroke:transparent;stroke-width:2;pointer-events:all;cursor:pointer;outline:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#olhit .olhit:focus-visible{stroke:var(--accent);stroke-dasharray:5 3}
+@media (hover:hover){#olhit .olhit:hover{stroke:var(--accent);stroke-dasharray:5 3}}
+#olhit .olhit.off{cursor:not-allowed}
+@media (hover:hover){#olhit .olhit.off:hover{stroke:var(--muted)}}
+#fig,#fig2{-webkit-tap-highlight-color:transparent}
+#fig2 .th{cursor:pointer}
+#fig2 .th:not(.tripped):hover{stroke:var(--accent);stroke-width:2.4}
+#fig2 .th.off{cursor:not-allowed}
+</style>
+<style id="cmFix">
+/* 舊版 Safari(約 iOS 16.2 以前)不支援 color-mix():含 var() 的宣告會在計算時失效,繼承屬性(如 SVG 的 fill)會變成黑色。
+   OL 命中區的 fill 固定為 none,任何狀態都不改 fill;下面是其他高亮的純色備援。 */
+@supports not (color:color-mix(in srgb,red,blue)){
+.tsDots button.v{background:var(--tint)}
+.cbtn:hover{background:var(--tint)}
+.chips i{box-shadow:inset 0 0 0 1px var(--muted)}
+}
+</style>
+<style>.controls .switch,.controls .tm{margin:0}.tm{margin-top:10px}.tm label{display:flex;align-items:center;gap:6px}.tm input{width:4.6em;font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)}.tm input:disabled{opacity:.45}.tk .tbar{transition:transform .1s}.tk .tbar line{stroke:var(--wire);stroke-width:3}.tk .tbar polygon{fill:var(--panel);stroke:var(--wire);stroke-width:1.8}.tk:not(.nc).act .tbar{transform:translateX(-7px)}.tk.nc.act .tbar{transform:translateX(7px)}.tk.act .tbar line,.tk.act .tbar polygon,.tk.live .tbar line,.tk.live .tbar polygon{stroke:var(--on)}.tk:not(.nc).act .tbar polygon,.tk.live .tbar polygon{fill:var(--on)}.pb .bar,.olbar,.tk .tbar{transition:none}#tmk .tm{--mc:var(--muted)}body.netfocus #tmk .tm{opacity:.35}body.netfocus #tmk .tm.fo{opacity:1}.stage>.fc{grid-column:1!important;grid-row:1/span 4!important;align-self:start}.stage>.side>*{grid-column:2!important;grid-row:auto!important}.olbar{transform-origin:102px 586px!important}.olbar.tripped{transform:rotate(-33deg)!important}#fig .pb.hz.pressed .bar{transform:translate(0,9px)!important}</style><style id="netCss">:root{--n0:#185d00;--n1:#bb459b;--n2:#2382ba;--n3:#718509;--n4:#87544b;--n5:#2e7065;--n6:#823bae;--n7:#7c60db;--n8:#05441d;--n9:#4134ab;--n10:#670242;--n11:#03527b;--n12:#900538;--n13:#884783;--n14:#4a710a;--n15:#138b90;--n16:#095b46;--n17:#106c8f;--n18:#4d4671;--n19:#64855d;}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--n0:#79d963;--n1:#ff94dd;--n2:#55aee8;--n3:#819808;--n4:#cd958b;--n5:#599a8e;--n6:#c780f7;--n7:#bcb2fd;--n8:#69ba7c;--n9:#9499fd;--n10:#f46eb4;--n11:#78c7fd;--n12:#fe9ead;--n13:#cf88c8;--n14:#7eba27;--n15:#14bbc2;--n16:#1addae;--n17:#1f99c7;--n18:#a39ece;--n19:#a6c99f;}}:root[data-theme="dark"]{--n0:#79d963;--n1:#ff94dd;--n2:#55aee8;--n3:#819808;--n4:#cd958b;--n5:#599a8e;--n6:#c780f7;--n7:#bcb2fd;--n8:#69ba7c;--n9:#9499fd;--n10:#f46eb4;--n11:#78c7fd;--n12:#fe9ead;--n13:#cf88c8;--n14:#7eba27;--n15:#14bbc2;--n16:#1addae;--n17:#1f99c7;--n18:#a39ece;--n19:#a6c99f;}#fig .wc{fill:none;stroke-width:2.6;stroke-linejoin:miter;display:none;transition:opacity .15s}#fig .wh{fill:none;stroke:transparent;stroke-width:14;pointer-events:none}body.netcolor #fig .wc{display:inline}body.netcolor #fig .wh{pointer-events:stroke;cursor:pointer}body.netcolor #fig .w{stroke:transparent}body.netcolor #fig .w.hot{stroke:var(--flow)}body.netfocus #fig .wc{opacity:.18}body.netfocus #fig .wc.fo{opacity:1;stroke-width:4.4}#tmk{display:none;pointer-events:none}body.netmark #tmk{display:inline}#tmk .tm{--mc:var(--muted)}#tmk rect{fill:var(--panel);fill-opacity:.92;stroke:var(--mc);stroke-width:1}#tmk text{fill:var(--mc);font:700 12px Arial,Helvetica,sans-serif;text-anchor:middle;dominant-baseline:central}#tmk line{stroke:var(--mc);stroke-width:1}body.netfocus #tmk .tm{opacity:.35}body.netfocus #tmk .tm.fo{opacity:1}</style><style id="qzCss">
+:root{--okc:#2f9e58}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--okc:#4cc17c}}
+:root[data-theme="dark"]{--okc:#4cc17c}
+#qzCard{margin-bottom:12px}
+.qzTop{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-bottom:6px}
+.qzDots{display:flex;flex-wrap:wrap;gap:5px}
+.qzDots button{font:inherit;font-size:.82rem;min-width:34px;height:32px;padding:0 6px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--muted);cursor:pointer}
+.qzDots button.c{background:var(--accent);color:var(--onaccent);border-color:var(--accent)}
+.qzDots button.ok{border-color:var(--okc);color:var(--okc);font-weight:700}
+.qzDots button.no{border-color:var(--on);color:var(--on);font-weight:700}
+.qzDots button.c.ok,.qzDots button.c.no{color:var(--onaccent)}
+.qzTag{font-size:.8rem;color:var(--accent);border:1px solid var(--accent);border-radius:999px;padding:0 10px}
+#qzScore{font-weight:400;margin-left:10px;color:var(--accent);font-size:.85rem;letter-spacing:0}
+.qzStem{font-weight:700;margin:6px 0 4px}
+.qzStem:focus,.qzStem:focus-visible{outline:none}
+.qzMeth{color:var(--muted);font-size:.85rem;margin:0 0 8px}
+.qzTools{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.qzTools .btn,.qzAct .btn{min-height:36px;padding:4px 12px}
+#qzRun{color:var(--accent);font-size:.85rem}
+.qzRead{margin:8px 0 0;min-height:1.6em;font-variant-numeric:tabular-nums}
+.qzOpts{display:grid;gap:6px;margin:8px 0 10px}
+.qzRow{display:flex;gap:6px;align-items:stretch}
+.qzRow .qzOpt{flex:1;min-width:0;width:auto}
+.qzEye{flex:none;width:46px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--accent);cursor:pointer;font-size:1.15rem;padding:0}
+.qzEye[aria-pressed="true"]{background:var(--accent);color:var(--onaccent);border-color:var(--accent)}
+.qzEye:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.qzHintTx{margin:8px 0 0;padding:6px 10px;border-left:4px solid var(--accent);background:var(--panel);border-radius:6px;font-size:.92rem}
+body.qzfocus #fig #parts>*{opacity:.16;transition:opacity .15s}
+body.qzfocus #fig #parts>.qzfo{opacity:1;filter:drop-shadow(0 0 3px var(--accent))}
+body.qzfocus #fig #labels text{opacity:.3}
+body.qzfocus #fig #labels text.qzfo{opacity:1;font-weight:700}
+.qzOpt{display:flex;gap:10px;align-items:flex-start;text-align:left;width:100%;font:inherit;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);cursor:pointer;min-height:44px}
+.qzOpt b{flex:none;min-width:1.6em;height:1.6em;display:grid;place-items:center;border-radius:50%;border:1px solid var(--line);font-size:.85rem;margin-top:1px}
+.qzOpt[aria-checked="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.qzOpt[aria-checked="true"] b{background:var(--accent);color:var(--onaccent);border-color:var(--accent)}
+.qzOpt.right{border-color:var(--okc);box-shadow:inset 0 0 0 2px var(--okc)}
+.qzOpt.right b{background:var(--okc);color:#fff;border-color:var(--okc)}
+.qzOpt.wrong{border-color:var(--on);box-shadow:inset 0 0 0 2px var(--on)}
+.qzOpt.wrong b{background:var(--on);color:#fff;border-color:var(--on)}
+.qzOpt:disabled{cursor:default}
+.qzOpt:focus-visible,.qzTools .btn:focus-visible,.qzDots button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.qzAct{display:flex;flex-wrap:wrap;gap:8px}
+/* 再做一次的確認列(題目卡內,不用瀏覽器對話框):用邊框提示列,「確定」不做成醒目樣式,避免誤按 */
+#qzConfirm{margin:8px 0 0;padding:8px 12px;border:1px solid var(--line);border-left:4px solid var(--on);border-radius:8px;background:var(--panel);gap:6px 8px;align-items:center}
+#qzConfirm:not([hidden]){display:flex;flex-wrap:wrap}
+#qzConfirm p{margin:0 auto 0 0;flex:1 1 12em;font-size:.92rem}
+@media (max-width:959px){#qzConfirm:not([hidden]){flex-wrap:nowrap}#qzConfirm p{flex:1 1 0;min-width:0}#qzConfirm .btn{flex:none;white-space:nowrap}}
+#qzConfirm .btn{min-height:36px;padding:4px 14px}
+#qzConfirm .btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* 確認列開著時外框呼吸提示(參數同測試步驟的 .tsHl:2px 主題色外框、1.1 秒;另寫一份,避免被測試步驟的程式清掉)。「↻ 再做一次」同時鎖住(JS 設 disabled) */
+#qzConfirm:not([hidden]){outline:2px solid var(--accent);outline-offset:2px;animation:qzC 1.1s ease-in-out infinite}
+@keyframes qzC{50%{outline-color:transparent}}
+@media (prefers-reduced-motion:reduce){#qzConfirm:not([hidden]){animation:none}}
+.qzCap{margin:10px 0 0;font-weight:700;color:var(--accent);min-height:1.4em}
+.qzWhy{margin:8px 0 0;padding:10px 12px;border:1px solid var(--line);border-left:4px solid var(--okc);border-radius:8px;background:var(--panel)}
+.qzWhy p{margin:0 0 4px}.qzWhy p:last-child{margin:0}
+#qzPill{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);right:max(12px,env(safe-area-inset-right,0px));z-index:5;background:var(--on);color:#fff;padding:4px 14px;border-radius:999px;font-size:.85rem;max-width:calc(100vw - 24px)}
+@media (max-width:600px){#qzPill .qzPl{display:none}}
+#qzmk{pointer-events:none}
+.qzmark{fill:none;stroke:var(--accent);stroke-width:3;stroke-dasharray:6 4;animation:qzP 1s ease-in-out infinite}
+@keyframes qzP{50%{opacity:.35}}
+.qzhit{fill:none;pointer-events:all;cursor:pointer}
+.qzdot{fill:var(--panel);stroke:var(--accent);stroke-width:1.6;cursor:pointer;pointer-events:all}
+.qznum{font:700 9px Arial,Helvetica,sans-serif;fill:var(--ink);text-anchor:middle;pointer-events:none}
+.qzpt{outline:none;-webkit-tap-highlight-color:transparent}
+.qzpt:focus-visible .qzdot{stroke-width:3}
+.qzbd{pointer-events:none}
+.qzbd rect{fill:var(--panel);stroke:var(--accent);stroke-width:1.2}
+.qzbd text{font:700 12px Arial,Helvetica,sans-serif;text-anchor:middle}
+.qzbd .v220{fill:var(--on)}.qzbd .v0{fill:var(--muted)}
+@media (prefers-reduced-motion:reduce){.qzmark{animation:none}}
+
+#qzModeBar{display:flex;gap:8px;margin:0 0 12px}
+/* 選擇題模式:左欄(題目+操作鈕)壓縮,盡量不用捲動就完整顯示 */
+body.qzmode #qzCard{padding:10px 12px}
+body.qzmode .qzDots{gap:3px}
+body.qzmode .qzDots button{height:26px;min-width:26px;padding:0 4px;font-size:.78rem}
+body.qzmode .qzTop{margin-bottom:2px}
+body.qzmode .qzStem{margin:4px 0 2px;font-size:.95rem;line-height:1.45}
+body.qzmode .qzMeth{margin:0 0 6px;font-size:.8rem}
+body.qzmode #qzCard:has(#qzWhy:not([hidden])) .qzMeth{display:none}
+body.qzmode .qzTools .btn,body.qzmode .qzAct .btn{min-height:32px;padding:2px 10px;font-size:.88rem}
+body.qzmode .qzOpts{gap:4px;margin:6px 0 8px}
+body.qzmode .qzOpt{padding:5px 10px;min-height:36px;font-size:.9rem;line-height:1.4}
+body.qzmode .qzEye{width:40px;font-size:1.05rem}
+body.qzmode .qzRead{margin:4px 0 0}
+body.qzmode .qzCap{margin:6px 0 0;font-size:.88rem}
+body.qzmode #qzConfirm{margin:6px 0 0;padding:5px 10px}
+body.qzmode #qzConfirm p{font-size:.88rem}
+body.qzmode #qzConfirm .btn{min-height:32px;padding:2px 12px;font-size:.88rem}
+body.qzmode .qzWhy{margin:6px 0 0;padding:6px 10px;font-size:.86rem;line-height:1.45}
+body.qzmode .qzWhy p{margin:0 0 3px}
+body.qzmode .qzHintTx{margin:6px 0 0;padding:4px 10px;font-size:.88rem}
+body.qzmode .qz-ctrl{padding:8px 10px}
+body.qzmode .qz-ctrl .btn{min-height:30px;padding:2px 9px;font-size:.84rem}
+body.qzmode .qz-ctrl .row{gap:5px}
+body.qzmode .qz-ctrl input[type=number]{padding:2px 6px;font-size:.85rem;width:4em;height:28px;box-sizing:border-box}
+body.qzmode .qz-ctrl select{padding:2px 6px;font-size:.85rem;width:auto}
+body.qzmode .qz-ctrl .switch,body.qzmode .qz-ctrl label{font-size:.85rem}
+body.qzmode .qz-ctrl .switch{margin:6px 0 0}
+body.qzmode .qz-ctrl .tm{margin-top:6px}
+body.qzmode .qz-ctrl .row label{gap:4px}
+body.qzmode .qz-ctrl{display:flex;flex-wrap:wrap;align-items:center;gap:5px 6px}
+body.qzmode .qz-ctrl .row,body.qzmode .qz-ctrl .tabs{display:contents}
+body.qzmode .qz-ctrl .switch,body.qzmode .qz-ctrl .tm{margin:0}
+body.qzmode .qz-ctrl .hint{display:none}
+body.qzmode .qz-ctrl .hint,body.qzmode .qz-ctrl>h2,body.qzmode .qz-fig>h2{display:none}
+body.qzmode .qz-ctrl{padding:8px 12px}
+#qzModeBar .btn{min-height:38px}
+body:not(.qzmode) #qzCard{display:none}
+body.qzmode #tsCard{display:none!important}
+.qz-hide{display:none!important}
+body.qzmode #qzCard>.cbtn{display:none}
+body.qzmode #qzCard>h2{pointer-events:none}
+body.qzmode #qzCard{margin-bottom:0}
+.qzRead:empty,.qzCap:empty,.qzHintTx[hidden]{display:none}
+.qzRead{min-height:0}
+.qzCap{min-height:0}
+.qzOpt[aria-disabled="true"]{cursor:default}
+#qzLayout{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start}
+/* W5:卡片的最小寬度(min-content)=圖的寬度,會把卡片與版面撐寬,fitFig 又拿卡片寬當縮放基準 → 越放越大。
+   一定要連 .card 一起設 min-width:0,圖寬超過時改在卡片內橫向捲動 */
+#qzLayout{min-width:0;max-width:100%}
+/* max-width:100% 在預設的 content-box 是指「內容寬」,再加內距與邊框就超出版面;改 border-box(#qzLayout 沿用桌機的 align-items:start,窄螢幕卡片不會被拉伸) */
+#qzLayout .card{min-width:0;max-width:100%;box-sizing:border-box}
+#qzLayout .card.meas{overflow-x:auto}
+#qzRight>.card{min-width:0}
+#qzLeft{display:flex;flex-direction:column;gap:12px;min-width:0}
+/* 圖卡本身不捲動(收合鈕 .cbtn 是相對圖卡定位,卡一捲它就跟著跑);圖放在 .qzView,放大後在區內平移 */
+body.qzmode .qz-fig{overflow:visible}
+.qzView{overflow:auto;max-width:100%;scrollbar-width:thin}
+/* 8 號原始動畫在窄螢幕有 #fig{min-width:680px}(圖比卡片寬、要左右捲動);選擇題模式改成跟其他電路一樣滿版,放大後才捲動 */
+body.qzmode #fig{min-width:0}
+.qzZoom{display:flex;justify-content:flex-end;gap:6px;margin:0 30px 6px 0;position:sticky;left:0}
+.qzZoom .btn{min-height:30px;padding:2px 12px;font-size:.88rem;line-height:1.2;white-space:nowrap;flex:none}
+/* 主電路(2～8 號)的縮放列與捲動框:獨立一組(.qzZoomMain / .qzViewMain、#qzMZm #qzMZ0 #qzMZp),樣式同控制電路;右側留 30px 避開 ▼ */
+.qzViewMain{overflow:auto;max-width:100%;scrollbar-width:thin}
+.qzZoomMain{display:flex;justify-content:flex-end;align-items:center;gap:6px;margin:0 30px 6px 0}
+.qzZoomMain .btn{min-height:30px;padding:2px 12px;font-size:.88rem;line-height:1.2;white-space:nowrap;flex:none}
+.qzZoomMain small{font-size:.75rem;opacity:.85}
+.qzZoom small{font-size:.75rem;opacity:.85}
+.qzZoom{align-items:center}
+.qzZoom #qzPill{position:static;margin-right:auto;padding:2px 12px;font-size:.8rem;border-radius:999px;max-width:none;min-width:0;flex:0 1 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.4}
+/* 2026-10-30:原本 max-width:calc(100% - 200px) 假設按鈕共佔 200px,實際更寬,手機上膠囊被擠成 2~4 行、縮放列變高、圖被往下推。
+   改成不換行、必要時省略號、不設寫死的寬度上限;≤380px(iPhone SE/mini/8 以下)改顯示短字「已設故障」,完整句子留給螢幕閱讀器(.qzLg 視覺上隱藏但仍可讀) */
+#qzPill .qzSh{display:none}
+@media (max-width:380px){#qzPill .qzLg{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}#qzPill .qzSh{display:inline}}
+#qzRight>.qz-tabs{margin:0 0 8px;display:flex;flex-wrap:wrap;gap:6px}
+#qzRight>.qz-tabs .btn{min-height:30px;padding:2px 10px;font-size:.84rem}
+@media (min-width:960px){
+  #qzLayout{grid-template-columns:minmax(360px,42%) minmax(0,1fr)}
+  #qzRight{position:sticky;top:8px;max-height:calc(100vh - 16px);overflow-y:auto;overscroll-behavior:contain}
+  #qzLeft{position:sticky;top:8px}
+  #qzRight>.card{margin:0 0 12px}
+  #qzRight>.card:last-child{margin-bottom:0}
+  body.qzmode #qzRight #fig{max-height:var(--qzFigH,calc(100vh - 250px))}
+}
+/* W7:矮視窗(如 1280×720)左欄(題目＋操作區)略高於視窗,只在高度 ≤740px 的桌機版面再收緊間距與字級;1366×768 以上不受影響。不加內部捲軸 */
+@media (min-width:960px) and (max-height:740px){
+  #qzLeft{gap:8px}
+  body.qzmode #qzCard{padding:8px 10px}
+  body.qzmode #qzCard>h2{margin-bottom:4px}
+  body.qzmode .qzDots button{height:24px;min-width:24px}
+  body.qzmode .qzStem{margin:2px 0 2px;font-size:.92rem;line-height:1.4}
+  body.qzmode .qzMeth{margin:0 0 4px}
+  body.qzmode .qzOpts{margin:4px 0 6px;gap:3px}
+  body.qzmode .qzOpt{padding:3px 10px;min-height:32px;font-size:.88rem;line-height:1.35}
+  body.qzmode .qzTools .btn,body.qzmode .qzAct .btn{min-height:30px}
+  body.qzmode .qzCap{margin:4px 0 0;font-size:.84rem}
+  body.qzmode .qzWhy{margin:4px 0 0;padding:5px 9px;font-size:.82rem;line-height:1.38}
+  body.qzmode .qzWhy p{margin:0 0 2px}
+  body.qzmode .qz-ctrl{padding:6px 10px}
+  body.qzmode .qz-ctrl .btn{min-height:28px}
+}
+@media (max-width:959px){
+  #qzRight,#qzLeft{display:contents}
+  /* 窄螢幕所有卡片(題目、操作區、狀態、主電路、圖例…)一律撐滿版面寬;卡片已設 min-width:0,不會被圖撐寬 */
+  #qzLayout{display:flex;flex-direction:column;align-items:stretch}
+  /* 8 號的圖例放在圖卡裡,窄螢幕會把固定在上方的圖卡撐高、圖被擠小;選擇題模式隱藏(圖例在測試步驟模式看得到) */
+  body.qzmode #qzLayout .qz-fig>.legend{display:none}
+  #qzLayout .qz-fig{order:1;position:sticky;top:0;z-index:6;overflow:visible;align-self:stretch}   /* 圖卡一律撐滿版面寬,圖在卡內置中 */
+  /* W6:順序 = 固定在上的圖(1) → 電路分頁鈕(2) → 題目卡(3) → 操作區(4) → 其他卡(5)。分頁鈕貼近圖與題目;題目會自動切到該題的分頁 */
+  #qzLayout .qz-tabs{order:2}
+  #qzLayout #qzCard{order:3}
+  #qzLayout .qz-ctrl{order:4}
+  #qzLayout #qzRight>.card:not(.qz-fig):not(.qz-ctrl){order:5}
+  #qzLayout.figscroll .qzView{max-height:calc(56vh - 56px)}
+}
+@media (min-width:600px) and (max-width:959px){
+  #qzLayout.figscroll .qz-fig #fig{max-height:none}
+}
+/* 手機橫放(矮視窗):圖卡不固定在上、不限高度,完整顯示(放大後仍可在卡內橫向捲動) */
+@media (max-width:959px) and (max-height:520px) and (orientation:landscape){
+  #qzLayout .qz-fig,#qzLayout.figscroll .qz-fig{position:relative;max-height:none;overflow:visible;align-self:stretch}   /* relative(不是 static):收合鈕是 absolute,要以圖卡為基準 */
+  #qzLayout.figscroll .qzView{max-height:none}
+  body.qzmode #qzLayout .qz-fig #fig{max-height:none}
+}
+/* UX-1(2026-10-29,方案甲):「已暫停」膠囊移到畫面底部並可點(點一下繼續)。原本在頂端,手機上會蓋住頂端的「−」(步驟頁)或被固定圖卡蓋住(選擇題頁)。
+   用 body #pausePill(特異度高於各原檔的 #pausePill / .pausepill);3 號原本是 pointer-events:none,移位與開啟點擊必須同時做 */
+body #pausePill{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);pointer-events:auto;cursor:pointer;z-index:30;white-space:nowrap;max-width:calc(100vw - 24px)}
+</style>
+<style id="stCss">
+/* 測試步驟模式的左右兩欄版面(2026-10-26 試做):左欄=測試步驟卡+操作區,右欄=控制電路,下排=主電路與目前狀態 */
+#stLayout{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start;min-width:0;max-width:100%}
+#stLayout .card{min-width:0;max-width:100%;box-sizing:border-box;margin:0;grid-area:auto}
+#stLeft,#stRight,#stLow{min-width:0}
+#stLeft{display:flex;flex-direction:column;gap:8px}
+#stRight{display:flex;flex-direction:column;gap:12px}
+#stLow{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start}
+#stLow>:only-child{grid-column:1/-1}
+#stLow>.legend{grid-column:1/-1}   /* 圖例各項是橫排的,要整列寬,不然會被擠成一字一行 */
+.st-hide{display:none!important}
+#stRight>.st-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:0}
+#stRight>.st-tabs .btn{min-height:30px;padding:2px 10px;font-size:.84rem}
+/* 圖卡:標題改放在縮放列;展開時隱藏原標題,收合時才顯示(collapseCss 的 !important 規則) */
+body.stlay .st-card>h2{display:none}
+body.stlay #fig{min-width:0}
+.stZoom{display:flex;align-items:center;gap:6px;margin:0 30px 6px 0;min-height:30px}
+.stZoom .stT{font-size:.8rem;letter-spacing:.08em;color:var(--muted);margin-right:auto;white-space:nowrap;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}   /* 窄螢幕放不下時標題以省略號縮短,按鈕(nowrap、flex:none)不被擠出卡片 */
+.stZoom .stHint{font-size:.78rem;color:var(--muted);white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.stZoom .btn{min-height:30px;padding:2px 12px;font-size:.88rem;line-height:1.2;white-space:nowrap;flex:none}
+@media (hover:none),(max-width:959px){.stZoom .stHint{display:none}}   /* 觸控與窄螢幕用手指滑動,不需要這行提示 */
+.stZoom small{font-size:.75rem;opacity:.85}
+.stView{overflow:auto;scrollbar-width:none;-ms-overflow-style:none;max-width:100%;touch-action:pan-x pan-y pinch-zoom}
+.stView::-webkit-scrollbar{display:none}
+.stView.canpan{cursor:grab}
+.stView.panning,.stView.panning *{cursor:grabbing!important;-webkit-user-select:none;user-select:none}
+body.stlay .status .chips{grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:5px;margin-bottom:8px}
+body.stlay .status .chips li{padding:3px 7px;gap:6px;font-size:.8rem}
+/* 左欄壓縮:測試步驟卡與操作區 */
+body.stlay #tsCard{margin:0;padding:10px 12px}
+body.stlay #tsCard>h2{margin-bottom:4px}
+body.stlay .tsBar{gap:8px}
+body.stlay .tsB{width:38px;font-size:1rem}
+body.stlay .tsRow{font-size:.88rem;line-height:1.45}
+body.stlay .tsCtl{margin-top:6px;gap:5px 10px}
+body.stlay .tsCtl .btn{min-height:30px;padding:2px 10px;font-size:.84rem}
+body.stlay .tsCtl .switch{font-size:.82rem}
+body.stlay .tsDots{margin-top:6px;gap:4px}
+body.stlay .tsDots button{height:26px;min-width:26px;font-size:.76rem}
+body.stlay .st-ctrl{padding:8px 40px 8px 12px;display:flex;flex-wrap:wrap;align-items:center;gap:5px 6px}
+body.stlay .st-ctrl .row,body.stlay .st-ctrl .tabs{display:contents}
+body.stlay .st-ctrl .btn{min-height:30px;padding:2px 9px;font-size:.84rem}
+body.stlay .st-ctrl input[type=number]{padding:2px 6px;font-size:.85rem;width:4em;height:28px;box-sizing:border-box}
+body.stlay .st-ctrl select{padding:2px 6px;font-size:.85rem;width:auto}
+body.stlay .st-ctrl .switch,body.stlay .st-ctrl label{font-size:.85rem;margin:0}
+body.stlay .st-ctrl .row label{gap:4px}
+body.stlay .st-ctrl .tm{margin:0}
+body.stlay .st-ctrl .hint,body.stlay .st-ctrl>h2{display:none}
+@media (min-width:960px){
+  #stLayout{grid-template-columns:minmax(360px,40%) minmax(0,1fr)}
+  #stLeft{position:sticky;top:8px}
+}
+@media (max-width:959px){
+  #stLeft,#stRight,#stLow{display:contents}
+  #stLayout{display:flex;flex-direction:column;align-items:stretch}
+  #stLayout .st-fig{order:1;position:sticky;top:0;z-index:4}
+  #stLayout .st-tabs{order:2}
+  #stLayout #tsCard{order:3}
+  #stLayout .st-ctrl{order:4}
+  #stLayout .st-main{order:5}
+  #stLayout .st-rest{order:6}
+}
+/* 10 號(FIGH='none',圖很高):手機、平板直放時固定在上的圖卡不超過螢幕高的 56%,超出的圖在卡內拖動(同選擇題頁 figscroll) */
+@media (max-width:959px){#stLayout.figscroll .stView{max-height:calc(56vh - 64px)}   /* 64px＝圖卡的縮放列＋內距＋邊框,整張圖卡 ≤ 56vh */}
+@media (max-width:959px) and (max-height:520px) and (orientation:landscape){#stLayout .st-fig{position:relative}#stLayout.figscroll .stView{max-height:none}}   /* 手機橫放:圖卡不固定,完整顯示 */
+</style>
+
+</head><body>
+<div id="pausePill" hidden>已暫停</div>
+<main class="wrap">
+<h1>電動機自動順序控制</h1>
+<p class="sub">按 PB2 啟動,T1 時間到自動換到第二段;按 PB1 停止。過載後用 COS1 選擇亮燈或響鈴。</p>
+<section class="card tsCard" id="tsCard" aria-label="測試步驟">
+<h2>測試步驟</h2>
+<div class="tsBar"><button class="btn tsB" id="tsPrev" type="button" aria-label="上一步">◀</button>
+<div class="tsMain" aria-live="polite"><p class="tsHead"><b id="tsNo"></b><span id="tsTitle"></span><em id="tsRun"></em></p>
+<p class="tsRow"><i>操作</i><span id="tsDo"></span></p><p class="tsRow"><i>預期</i><span id="tsSee"></span></p></div>
+<button class="btn tsB" id="tsNext" type="button" aria-label="下一步">▶</button></div>
+<div class="tsCtl"><button class="btn" id="tsPlay" type="button">↻ 重播此步驟</button><button class="btn" id="tsAll" type="button" aria-pressed="false">▶ 從頭播放全部</button><button class="btn" id="tsFrom" type="button">▶ 從此步驟播放</button><label class="switch"><input type="checkbox" id="tsAuto" checked><span>切換步驟時自動執行(自動按鍵、等計時)</span></label></div>
+<div class="tsDots" id="tsDots" role="group" aria-label="步驟清單"></div>
+</section>
+<div id="qzPill" role="status" hidden><span class="qzPl">選擇題進行中:</span><span class="qzLg">電路已設定故障</span><span class="qzSh" aria-hidden="true">已設故障</span></div>
+<section class="card qzCard collapsed" id="qzCard" aria-label="選擇題">
+<h2>選擇題<span id="qzScore"></span></h2>
+<div class="qzTop"><div class="qzDots" id="qzDots" role="group" aria-label="題目清單"></div><span class="qzTag" id="qzTag"></span></div>
+<p class="qzStem" id="qzStem"></p>
+<p class="qzMeth" id="qzMeth"></p>
+<div class="qzTools"><button class="btn" id="qzLook" type="button">▶ 看電路現象</button><button class="btn" id="qzHint" type="button" aria-pressed="false" hidden>💡 提示</button><button class="btn" id="qzVolt" type="button" aria-pressed="false" hidden>量電壓:關</button><span id="qzRun" aria-live="polite"></span></div>
+<p class="qzHintTx" id="qzHintTx" hidden></p>
+<p class="qzRead" id="qzRead" aria-live="polite"></p>
+<div class="qzOpts" id="qzOpts" role="radiogroup" aria-label="選項"></div>
+<div class="qzAct"><button class="btn" id="qzReveal" type="button">公布答案</button><button class="btn" id="qzReplay" type="button" hidden>↻ 再看一次解答動畫</button><button class="btn" id="qzAgain" type="button" hidden>↻ 再做一次</button><button class="btn" id="qzPrev" type="button">◀ 上一題</button><button class="btn" id="qzNext" type="button">下一題 ▶</button></div>
+<div id="qzConfirm" role="alertdialog" aria-labelledby="qzConfirmTx" hidden><p id="qzConfirmTx">會清除全部作答,確定嗎?</p><button class="btn" id="qzYes" type="button">確定</button><button class="btn" id="qzNo" type="button">取消</button></div>
+<p class="qzCap" id="qzCap" aria-live="polite"></p>
+<div class="qzWhy" id="qzWhy" hidden></div>
+</section>
+
+<div class="stage">
+<div class="card fig fc"><h2>控制電路</h2>
+<svg id="fig" viewBox="0 0 720 620" role="img" aria-label="電動機自動順序控制控制電路圖"><g id="wires"></g><g id="dots"></g><g id="parts"></g><g id="labels"></g></svg></div>
+<aside class="side">
+<section class="card controls" aria-label="操作"><h2>操作</h2>
+<div class="row">
+<button class="btn" id="btnPause" type="button" aria-pressed="false">暫停(空白鍵)</button>
+<button class="btn" id="btnPower" type="button" aria-pressed="true">送電中</button>
+<button class="btn" id="btnTrip" type="button">模擬 OL 跳脫</button>
+<button class="btn" id="btnResetOL" type="button" disabled>OL 復歸</button>
+<button class="btn" id="btnReset" type="button">全部重設</button>
+<button class="btn" id="btnSnd" type="button" aria-pressed="true">聲音:開</button><button class="btn" id="btnCos" type="button">COS1:在 2</button></div>
+<div class="row tm"><label for="sT1">T1 <input type="number" id="sT1" min="1" max="10" step="0.5" value="3"> 秒</label></div>
+<label class="switch" for="chkFlow"><input type="checkbox" id="chkFlow"><span>顯示電流路徑</span></label>
+<p class="hint">按住按鈕,放開後彈回。鍵盤:a = PB1、s = PB2;空白鍵暫停。也可以點圖上的 TH-RY 跳脫,再點一次復歸。</p></section>
+<section class="card status" aria-label="目前狀態"><h2 id="stTitle">目前狀態</h2><ul class="chips" id="chips"></ul>
+<div aria-live="polite"><p class="msg-title" id="msgTitle"></p><p class="msg" id="msgBody"></p></div></section>
+<section class="card legend" aria-label="圖例"><h2>圖例</h2><ul>
+<li><svg width="34" height="16" aria-hidden="true"><circle cx="17" cy="8" r="7" fill="var(--on)"/></svg><span>紅色圓圈:線圈通電;紅色按鈕:被按下</span></li>
+<li><svg width="34" height="16" aria-hidden="true"><rect x="3" y="2" width="28" height="12" fill="var(--on)"/></svg><span>紅色塗滿:接通並有電流通過的接點</span></li>
+<li><svg width="34" height="16" aria-hidden="true"><rect x="4" y="3" width="26" height="10" fill="none" stroke="var(--on)" stroke-width="2.6"/></svg><span>紅色外框:動作後打開的接點,斜線消失</span></li>
+<li><svg width="34" height="16" aria-hidden="true"><line x1="3" y1="8" x2="31" y2="8" stroke="var(--flow)" stroke-width="2.8" stroke-dasharray="7 5"/></svg><span>橘色流動線:電流經過的路徑</span></li></ul></section>
+</aside></div></main>
+<script>
+(function(){'use strict';
+var NS='http://www.w3.org/2000/svg',$=function(i){return document.getElementById(i);};
+var svg=$('fig'),gW=$('wires'),gD=$('dots'),gP=$('parts'),gL=$('labels');
+var st={power:true,tripped:false,flow:false,cos:2,d:false,t:0,p:{PB1:false,PB2:false},c:{MC1:false,MC2:false,MC3:false,T1:false}};
+var edges=[],loads=[],acts=[],pbEls=[],coilEls={},lampEls={},bzEl=null,olbar=null;
+function el(t,a,p){var e=document.createElementNS(NS,t);for(var k in a){e.setAttribute(k,a[k]);}if(p){p.appendChild(e);}return e;}
+function txt(x,y,s,c,an){var t=el('text',{x:x,y:y,'class':c||'lb'},gL);if(an){t.setAttribute('text-anchor',an);}t.textContent=s;return t;}
+function wire(a,b,d){var p=el('path',{d:d,'class':'w'},gW);edges.push({a:a,b:b,el:p,on:function(){return true;}});}
+function swi(a,b,fn){edges.push({a:a,b:b,on:fn});}
+function load(a,b,k){loads.push({a:a,b:b,key:k});}
+function dot(x,y){el('circle',{cx:x,cy:y,r:3.5,'class':'dot'},gD);}
+function contact(cx,y1,y2,hw,o){
+  var g=el('g',{'class':'ct'+(o.slash?' nc':'')},gP);
+  el('rect',{x:cx-hw,y:y1-1.5,width:2*hw,height:y2-y1+3,'class':'fillb'},g);
+  el('rect',{x:cx-hw,y:y1,width:2*hw,height:y2-y1,'class':'outb'},g);
+  el('line',{x1:cx-hw,y1:y1,x2:cx+hw,y2:y1,'class':'pl'},g);el('line',{x1:cx-hw,y1:y2,x2:cx+hw,y2:y2,'class':'pl'},g);
+  if(o.slash){el('line',{x1:o.slash[0],y1:o.slash[1],x2:o.slash[2],y2:o.slash[3],'class':'sl'},g);}
+  acts.push([g,o.test,o.live]);txt(o.lx,o.ly,o.label);
+}
+function button(name,c,o){
+  var g=el('g',{'class':'pb'+(o.nc?' nc':''),'data-pb':name,tabindex:'0',role:'button','aria-label':name+' 按鈕,按住時按下'},gP);
+  el('rect',{x:c-12,y:o.hy,width:84,height:64,rx:6,'class':'hit'},g);
+  el('circle',{cx:c,cy:o.yt,r:4,'class':'term'},g);el('circle',{cx:c,cy:o.yb,r:4,'class':'term'},g);
+  var b=el('g',{'class':'bar'},g);
+  el('line',{x1:o.bx,y1:o.by1,x2:o.bx,y2:o.by2,'class':'barl'},b);el('line',{x1:o.bx,y1:o.ly,x2:o.lx,y2:o.ly,'class':'lever'},b);
+  el('text',{x:o.tx,y:o.ty,'class':'lb'},g).textContent=name;pbEls.push(g);
+}
+function coil(k,cx,cy){var g=el('g',{'class':'coil'},gP);el('circle',{cx:cx,cy:cy,r:18,'class':'body'},g);el('text',{x:cx,y:cy+4.6},g).textContent=k;coilEls[k]=g;}
+function lamp(k,cx,cy,c){
+  var g=el('g',{'class':'lamp',style:'--lc:'+c[0]+';--rc:'+c[1]+';--hc:'+c[2]+';--tc:'+c[3]},gP);
+  el('circle',{cx:cx,cy:cy,r:27,'class':'halo'},g);
+  [45,135,225,315].forEach(function(a){var r=a*Math.PI/180,cs=Math.cos(r),sn=Math.sin(r);el('line',{x1:cx+21*cs,y1:cy+21*sn,x2:cx+31*cs,y2:cy+31*sn,'class':'ray'},g);});
+  el('circle',{cx:cx,cy:cy,r:18,'class':'body'},g);el('text',{x:cx,y:cy+4.6},g).textContent=k;lampEls[k]=g;
+}
+function buzzer(cx,cy){
+  var g=el('g',{'class':'bz'},gP),w=el('g',{'class':'wg'},g);
+  el('path',{d:'M'+(cx-24)+' '+(cy-8)+'Q'+(cx-29)+' '+cy+' '+(cx-24)+' '+(cy+8),'class':'wave'},w);
+  el('path',{d:'M'+(cx-30)+' '+(cy-14)+'Q'+(cx-38)+' '+cy+' '+(cx-30)+' '+(cy+14),'class':'wave'},w);
+  el('circle',{cx:cx,cy:cy,r:18,'class':'body'},g);el('text',{x:cx,y:cy+4.6},g).textContent='BZ';bzEl=g;
+}
+function fuse(x,y,name){
+  var fz=el('g',{'class':'fuse'},gP);el('rect',{x:x,y:y,width:38,height:20},fz);el('line',{x1:x,y1:y+20,x2:x+38,y2:y},fz);txt(x+19,y-8,name,'lb','middle');
+}
+var mc=function(k){return function(){return st.c[k];};},nmc=function(k){return function(){return !st.c[k];};},pbt=function(n){return function(){return st.p[n];};};
+
+/* ---------- 控制電路(座標與繪製用 SVG 相同) ---------- */
+function tcontact(cx,yt,yb,nc,label,test,live){
+  var g=el('g',{'class':'tk'+(nc?' nc':'')},gP),m=(yt+yb)/2,bx=cx+(nc?4:11);
+  el('circle',{cx:cx,cy:yt,r:4,'class':'term'},g);el('circle',{cx:cx,cy:yb,r:4,'class':'term'},g);
+  var b=el('g',{'class':'tbar'},g);
+  el('line',{x1:bx,y1:yt-6,x2:bx,y2:yb+6},b);el('polygon',{points:bx+','+(m-9)+' '+bx+','+(m+9)+' '+(bx+14)+','+m},b);
+  acts.push([g,test,live]);txt(cx+26,m+5,label);
+}
+var setSec={T1:3},tmT=null,cosBar=null;
+function buildCtl(){
+  var n=0;
+  function W(a,b,d){wire(a,b,d);}
+  function K(a,b,x,ya,yb,y,k,nc){var t='k'+(++n),u=t+'b';
+    W(a,t,'M'+x+' '+ya+'V'+(y-8));swi(t,u,nc?nmc(k):mc(k));W(u,b,'M'+x+' '+(y+8)+'V'+yb);
+    contact(x,y-8,y+8,12,{label:k,lx:x+16,ly:y+5,test:mc(k),slash:nc?[x-7,y+11,x+7,y-11]:null,live:nc?function(r){return !!r.on[k==='MC1'?'PL4':k==='MC2'?'MC3':'MC2'];}:null});}
+  function TC(a,b,x,nc){var t='t'+(++n),u=t+'b';W(a,t,'M'+x+' 40V84');swi(t,u,function(){return nc?!st.d:st.d;});W(u,b,'M'+x+' 116V'+(nc?150:184));
+    tcontact(x,84,116,nc,'T1',function(){return st.d;},nc?function(r){return !st.d&&!!r.on.MC1;}:null);}
+  function C(k,x){coil(k,x,500);load(k+'t',k+'b',k);}
+  function P(k,x,c){lamp(k,x,500,c);load(k+'t',k+'b',k);}
+  var RED=['#e5484d','#e5484d','#ff8a8a','#fff'],YEL=['#f2c200','#d9a400','#ffe066','#3a2c00'],GRN=['#2f9e58','#2f9e58','#7ee0a0','#fff'];
+  txt(22,45,'R','lb big','middle');txt(22,85,'T','lb big','middle');
+  W('R0','J','M35 40H108');
+  /* COS1 → PL3、BZ */
+  W('J','cm','M108 40V75');swi('cm','c2',function(){return st.cos===2;});swi('cm','c1',function(){return st.cos===1;});
+  W('c2','PL3t','M75 115V482');W('c1','BZt','M140 115V482');
+  [[108,75],[75,115],[140,115]].forEach(function(p){el('circle',{cx:p[0],cy:p[1],r:4.5,'class':'term'},gP);});
+  cosBar=el('line',{x1:108,y1:75,x2:75,y2:115,stroke:'var(--wire)','stroke-width':3},gP);
+  txt(96,65,'COS1','lb','end');txt(60,120,'2','lb sm');txt(152,120,'1','lb sm');
+  /* PB1(橫向常閉按鈕) */
+  W('J','s','M108 40H134');swi('s','e',function(){return !st.p.PB1;});W('e','A190','M170 40H190');
+  var g=el('g',{'class':'pb nc hz','data-pb':'PB1',tabindex:'0',role:'button','aria-label':'PB1 按鈕,按住時按下'},gP);
+  el('rect',{x:126,y:8,width:52,height:54,rx:6,'class':'hit'},g);
+  el('circle',{cx:134,cy:40,r:4,'class':'term'},g);el('circle',{cx:170,cy:40,r:4,'class':'term'},g);
+  var bar=el('g',{'class':'bar'},g);el('line',{x1:128,y1:44,x2:176,y2:44,'class':'barl'},bar);el('line',{x1:152,y1:44,x2:152,y2:24,'class':'lever'},bar);
+  el('text',{x:140,y:17,'class':'lb'},g).textContent='PB1';pbEls.push(g);
+  var X=[190,248,306,364,422,480,538,596,660];
+  X.slice(1).forEach(function(x,i){W('A'+X[i],'A'+x,'M'+X[i]+' 40H'+x);});
+  /* MC3、PL1 */
+  W('A190','p','M190 40V184');swi('p','q',pbt('PB2'));W('q','N1','M190 216V250');
+  button('PB2',190,{yt:184,yb:216,bx:200,by1:178,by2:222,ly:200,lx:215,tx:198,ty:170,hy:168});
+  K('A248','m',248,40,250,200,'MC1');W('m','N1','M248 250H190');
+  K('N1','F1',190,250,390,320,'MC2',true);W('F1','MC3t','M190 390V482');C('MC3',190);W('F1','PL1t','M190 390H248V482');P('PL1',248,RED);
+  /* MC1 */
+  K('A306','a',306,40,250,200,'MC2');W('a','N2','M306 250H364');
+  TC('A364','h',364,true);K('h','N2',364,150,250,200,'MC3');W('N2','MC1t','M364 250V482');C('MC1',364);
+  /* MC2、PL2 */
+  TC('A422','i',422,false);W('i','N3','M422 184V250');
+  K('A480','o',480,40,250,200,'MC2');W('o','N3','M480 250H422');
+  K('N3','F2',422,250,390,320,'MC3',true);W('F2','MC2t','M422 390V482');C('MC2',422);W('F2','PL2t','M422 390H480V482');P('PL2',480,RED);
+  /* T1、PL4 */
+  K('A538','N4',538,40,250,200,'T1');K('A596','u',596,40,250,200,'MC1');W('u','N4','M596 250H538');W('N4','T1t','M538 250V482');C('T1',538);
+  K('A660','PL4t',660,40,482,320,'MC1',true);P('PL4',660,GRN);
+  P('PL3',75,YEL);buzzer(140,500);load('BZt','BZb','BZ');
+  txt(88,474,'Y','lb sm');txt(261,474,'R','lb sm');txt(493,474,'R','lb sm');txt(673,474,'G','lb sm');
+  tmT=el('text',{x:560,y:468,'class':'lb sm'},gL);
+  /* TH-RY:c 接點 */
+  W('PL3b','Q','M75 518V540H140');W('BZb','Q','M140 518V540');W('Q','no','M140 540V561');
+  var B=[['PL4b',660],['T1b',538],['PL2b',480],['MC2b',422],['MC1b',364],['PL1b',248],['MC3b',190]];
+  B.forEach(function(b,i){W(b[0],i<6?B[i+1][0]:'nc','M'+b[1]+' 518V586H'+(i<6?B[i+1][1]:147));});
+  swi('nc','com',function(){return !st.tripped;});swi('no','com',function(){return st.tripped;});
+  W('com','T0','M102 586H45V80H35');
+  [[102,586],[147,586],[140,561]].forEach(function(p){el('circle',{cx:p[0],cy:p[1],r:4.5,'class':'term'},gP);});
+  txt(92,606,'95/97','lb sm','middle');txt(150,606,'96','lb sm','middle');txt(154,565,'98','lb sm');
+  olbar=el('g',{'class':'olbar'},gP);el('line',{x1:102,y1:586,x2:147,y2:586},olbar);
+  el('line',{x1:118,y1:581,x2:128,y2:591,'class':'x'},olbar);el('line',{x1:128,y1:581,x2:118,y2:591,'class':'x'},olbar);
+  txt(92,560,'TH-RY','lb','middle');
+  [[108,40],[190,40],[248,40],[306,40],[364,40],[422,40],[480,40],[538,40],[596,40],[190,250],[364,250],[422,250],[538,250],[190,390],[422,390],[140,540],[190,586],[248,586],[364,586],[422,586],[480,586],[538,586]].forEach(function(p){dot(p[0],p[1]);});
+}
+
+/* ---------- 求解 ---------- */
+function solve(){
+  var adj={},i,e;
+  for(i=0;i<edges.length;i++){e=edges[i];if(!e.on()){continue;}(adj[e.a]=adj[e.a]||[]).push([e.b,e]);(adj[e.b]=adj[e.b]||[]).push([e.a,e]);}
+  function reach(sd){var s={},q=[sd];s[sd]=true;while(q.length){var n=q.pop(),l=adj[n]||[];for(var j=0;j<l.length;j++){if(!s[l[j][0]]){s[l[j][0]]=true;q.push(l[j][0]);}}}return s;}
+  var rnet=st.power?reach('R0'):{},tnet=reach('T0'),on={},hot=new Set();
+  function paths(from,to){var seen={},stack=[];seen[from]=true;(function dfs(n){if(n===to){stack.forEach(function(x){hot.add(x);});return;}
+    var l=adj[n]||[];for(var j=0;j<l.length;j++){var m=l[j][0];if(seen[m]){continue;}seen[m]=true;stack.push(l[j][1]);dfs(m);stack.pop();seen[m]=false;}})(from);}
+  loads.forEach(function(L){var f=false,ra=null,tb=null;
+    if(rnet[L.a]&&tnet[L.b]){f=true;ra=L.a;tb=L.b;}else if(rnet[L.b]&&tnet[L.a]){f=true;ra=L.b;tb=L.a;}
+    on[L.key]=f;if(f){paths('R0',ra);paths(tb,'T0');}});
+  return {on:on,hot:hot,rnet:rnet};
+}
+
+/* ---------- 狀態區 ---------- */
+var CHIPS=[['MC1','通電','斷電','var(--on)'],['MC2','通電','斷電','var(--on)'],['MC3','通電','斷電','var(--on)'],['T1','通電','斷電','var(--on)'],['PL1','亮','熄','#e5484d'],['PL2','亮','熄','#e5484d'],['PL3','亮','熄','#e0a800'],['PL4','亮','熄','#2f9e58'],['BZ','響','靜','#e87b1e']];
+var chipRefs={};
+CHIPS.forEach(function(c){var li=document.createElement('li');li.style.setProperty('--c',c[3]);li.innerHTML='<i></i><span>'+c[0]+'</span><b></b>';
+  $('chips').appendChild(li);chipRefs[c[0]]={li:li,b:li.querySelector('b'),on:c[1],off:c[2]};});
+function message(){
+  var c=st.c;
+  if(!st.power){return ['斷電中','整個電路沒有電。按「送電」開始。'];}
+  if(st.tripped){return ['TH-RY 跳脫',st.cos===2?'接觸器與 T1 都斷電。COS1 在 2,PL3 亮。':'接觸器與 T1 都斷電。COS1 在 1,BZ 響。'];}
+  if(st.p.PB1){return ['按著 PB1','控制電路的電源被切斷,全部停止。'];}
+  if(c.MC1&&c.MC3){return ['第一段','MC3、MC1 通電,PL1 亮,T1 計時中。'];}
+  if(c.MC1&&c.MC2){return ['第二段','MC1、MC2 通電,PL2 亮。MC2 的常閉接點打開,MC3 無法通電。'];}
+  if(c.T1||c.MC2||c.MC3){return ['換段中','電驛正在一級一級動作。'];}
+  return ['送電待機','PL4 亮。按 PB2 啟動。'];
+}
+var wantBuzz=false;
+function render(r){
+  cosBar.setAttribute('x2',st.cos===2?75:140);tmT.textContent=st.c.T1?st.t.toFixed(1)+'/'+setSec.T1+'s':'';
+  $('sT1').disabled=paused||st.c.T1;$('btnCos').disabled=paused;$('btnCos').textContent='COS1:在 '+st.cos;
+  ['MC1','MC2','MC3','T1'].forEach(function(k){coilEls[k].classList.toggle('on',!!r.on[k]);});
+  ['PL1','PL2','PL3','PL4'].forEach(function(k){lampEls[k].classList.toggle('on',!!r.on[k]);});
+  bzEl.classList.toggle('on',!!r.on.BZ);
+  acts.forEach(function(a){a[0].classList.toggle('act',!!a[1]());a[0].classList.toggle('live',a[2]?!!a[2](r):false);});
+  pbEls.forEach(function(g){g.classList.toggle('pressed',!!st.p[g.getAttribute('data-pb')]);});
+  olbar.classList.toggle('tripped',st.tripped);
+  edges.forEach(function(e){if(e.el){e.el.classList.toggle('hot',st.flow&&r.hot.has(e));}});
+  Object.keys(chipRefs).forEach(function(k){var c=chipRefs[k],v=!!r.on[k];c.li.classList.toggle('on',v);c.b.textContent=v?c.on:c.off;});
+  var m=message();$('msgTitle').textContent=m[0];$('msgBody').textContent=m[1];
+  $('stTitle').textContent=paused?'目前狀態【已暫停】':'目前狀態';
+  var bp=$('btnPower');bp.setAttribute('aria-pressed',st.power?'true':'false');bp.textContent=st.power?'送電中':'已斷電';
+  bp.disabled=paused;$('btnTrip').disabled=paused||!st.power||st.tripped;$('btnResetOL').disabled=paused||!st.tripped;
+  wantBuzz=!!r.on.BZ;syncBuzz();
+}
+
+/* ---------- 逐級更新、輸入、暫停 ---------- */
+var busy=false,timer=0,paused=false,down={},downAt={},relT={},relPend={};
+function settle(){
+  clearTimeout(timer);busy=false;
+  if(paused){render(solve());return;}
+  var r=solve(),ch=false,nn=0;
+  Object.keys(st.c).forEach(function(k){var v=!!r.on[k];if(v!==st.c[k]){st.c[k]=v;ch=true;sfxCoil(k,v,(nn++)*.012);}});
+  if(!st.c.T1){if(st.d){ch=true;}st.d=false;st.t=0;}
+    if(ch){r=solve();}
+  render(r);
+  if(ch){busy=true;timer=setTimeout(settle,170);}
+}
+setInterval(function(){if(paused||!st.c.T1||st.d){return;}st.t+=0.1;if(st.t>=setSec.T1-1e-6){st.t=setSec.T1;st.d=true;}if(busy){render(solve());}else{settle();}},100);
+function press(n){if(paused){return;}down[n]=true;clearTimeout(relT[n]);if(!st.p[n]){st.p[n]=true;downAt[n]=performance.now();sfxBtn(true);settle();}}
+function release(n){down[n]=false;if(paused){relPend[n]=true;return;}
+  var w=Math.max(0,260-(performance.now()-(downAt[n]||0)));clearTimeout(relT[n]);
+  relT[n]=setTimeout(function(){if(!down[n]){st.p[n]=false;sfxBtn(false);settle();}},w);}
+function bindPB(){pbEls.forEach(function(g){var n=g.getAttribute('data-pb');
+  g.addEventListener('pointerdown',function(e){e.preventDefault();try{g.setPointerCapture(e.pointerId);}catch(x){}press(n);});
+  ['pointerup','pointercancel'].forEach(function(t){g.addEventListener(t,function(){release(n);});});
+  g.addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.repeat){e.preventDefault();press(n);}});
+  g.addEventListener('keyup',function(e){if(e.key==='Enter'){release(n);}});});}
+var KEYS={a:'PB1',s:'PB2'};
+function typing(e){var t=e.target&&e.target.tagName;return t==='INPUT'||t==='SELECT';}
+document.addEventListener('keydown',function(e){
+  if(e.key===' '&&!typing(e)){e.preventDefault();if(!e.repeat){setPaused(!paused);}return;}
+  if(e.ctrlKey||e.metaKey||e.altKey||e.repeat){return;}
+  var n=KEYS[e.key.toLowerCase()];if(n){press(n);}});
+document.addEventListener('keyup',function(e){
+  if(e.key===' '&&!typing(e)){e.preventDefault();return;}
+  var n=KEYS[e.key.toLowerCase()];if(n){release(n);}});
+function setPaused(v){
+  paused=v;document.body.classList.toggle('paused',v);$('pausePill').hidden=!v;
+  $('btnPause').textContent=v?'繼續(空白鍵)':'暫停(空白鍵)';$('btnPause').setAttribute('aria-pressed',v?'true':'false');
+  if(AC){if(v){AC.suspend();}else if(!document.hidden){AC.resume();}}
+  if(!v){Object.keys(relPend).forEach(function(n){delete relPend[n];release(n);});}
+  syncBuzz();settle();
+}
+$('btnPause').addEventListener('click',function(){setPaused(!paused);});
+$('btnPower').addEventListener('click',function(){sfxSel();st.power=!st.power;settle();});
+$('btnTrip').addEventListener('click',function(){if(st.power){st.tripped=true;settle();}});
+$('btnResetOL').addEventListener('click',function(){st.tripped=false;settle();});
+$('btnReset').addEventListener('click',function(){
+  setPaused(false);st.power=true;st.tripped=false;st.c={MC1:false,MC2:false,MC3:false,T1:false};st.d=false;st.t=0;st.cos=2;
+  Object.keys(st.p).forEach(function(k){st.p[k]=false;down[k]=false;});settle();
+});
+$('btnCos').addEventListener('click',function(){sfxSel();st.cos=3-st.cos;settle();});
+  $('sT1').addEventListener('change',function(){var i=$('sT1'),v=parseFloat(i.value);if(!isFinite(v)){v=3;}v=Math.min(10,Math.max(1,Math.round(v*2)/2));i.value=v;setSec.T1=v;settle();});
+  $('chkFlow').addEventListener('change',function(e){st.flow=e.target.checked;settle();});
+
+/* ---------- 聲音(Web Audio 即時合成) ---------- */
+var AC=null,snd=true,master=null,buzz=null;
+function unlockAudio(){
+  if(!AC){var C=window.AudioContext||window.webkitAudioContext;if(!C){return;}AC=new C();
+    var cp=AC.createDynamicsCompressor();master=AC.createGain();master.gain.value=.9;master.connect(cp);cp.connect(AC.destination);}
+  if(AC.state!=='running'&&!paused&&!document.hidden){AC.resume();}
+}
+function tone(f,d,ty,g,t0,f2){
+  if(!AC||!snd||paused){return;}
+  var t=AC.currentTime+(t0||0),o=AC.createOscillator(),v=AC.createGain();
+  o.type=ty;o.frequency.setValueAtTime(f,t);if(f2){o.frequency.exponentialRampToValueAtTime(f2,t+d);}
+  v.gain.setValueAtTime(g,t);v.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(v);v.connect(master);o.start(t);o.stop(t+d+.02);
+}
+function noise(d,g,fc,t0){
+  if(!AC||!snd||paused){return;}
+  var n=Math.floor(AC.sampleRate*d),b=AC.createBuffer(1,n,AC.sampleRate),a=b.getChannelData(0),i;
+  for(i=0;i<n;i++){a[i]=Math.random()*2-1;}
+  var s=AC.createBufferSource(),f=AC.createBiquadFilter(),v=AC.createGain(),t=AC.currentTime+(t0||0);
+  s.buffer=b;f.type='bandpass';f.frequency.value=fc;v.gain.setValueAtTime(g,t);v.gain.exponentialRampToValueAtTime(.001,t+d);
+  s.connect(f);f.connect(v);v.connect(master);s.start(t);
+}
+function sfxBtn(dn){noise(.03,dn?.5:.25,3000);tone(dn?1200:900,.04,'square',dn?.12:.06,0,400);}
+function sfxSel(){tone(220,.09,'triangle',.3,0,110);noise(.04,.3,800);}
+function sfxMC(on,k,dl){var p=[1,.88][k]*(1+(Math.random()-.5)*.04),g=on?1:.5;
+  noise(.03,.7*g,2500*p,dl);tone((on?140:110)*p,on?.14:.08,'sine',.6*g,dl,60*p);tone(900*p,.03,'square',.15*g,dl);if(on){noise(.06,.3,600*p,dl+.05);}}
+function sfxCoil(k,on,dl){if(k==='MCF'){sfxMC(on,0,dl);}else if(k==='MCR'){sfxMC(on,1,dl);}else if(k!=='T1'){sfxMC(on,k==='MC2'?1:0,dl);}}
+function syncBuzz(){
+  var want=wantBuzz&&snd&&!paused&&!!AC;
+  if(want&&!buzz){var o=AC.createOscillator(),lp=AC.createBiquadFilter(),g=AC.createGain();
+    o.type='square';o.frequency.value=2700;lp.type='lowpass';lp.frequency.value=5000;g.gain.value=0;
+    o.connect(lp);lp.connect(g);g.connect(master);o.start();g.gain.setTargetAtTime(.07,AC.currentTime,.02);buzz={o:o,g:g};}
+  else if(!want&&buzz){var b=buzz;buzz=null;b.g.gain.setTargetAtTime(0,AC.currentTime,.04);b.o.stop(AC.currentTime+.25);}
+}
+$('btnSnd').addEventListener('click',function(){
+  snd=!snd;this.setAttribute('aria-pressed',snd?'true':'false');this.textContent=snd?'聲音:開':'聲音:關';
+  if(snd){unlockAudio();sfxMC(true,0,0);}syncBuzz();
+});
+document.addEventListener('pointerdown',unlockAudio,true);document.addEventListener('keydown',unlockAudio,true);
+/* iOS 音效修正:①手機靜音鍵會讓 Web Audio 無聲,改播一段靜音 audio 元素讓系統走「播放」類別;②iOS 只認 touchend/click 當解鎖手勢 */
+function iosAudioFix(getCtx){
+  try{if(navigator.audioSession){navigator.audioSession.type='playback';}}catch(e){}
+  var el=null;
+  function silentWav(){
+    var n=4000,b=new ArrayBuffer(44+n*2),v=new DataView(b);
+    function s(o,t){for(var i=0;i<t.length;i++){v.setUint8(o+i,t.charCodeAt(i));}}
+    s(0,'RIFF');v.setUint32(4,36+n*2,true);s(8,'WAVE');s(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,16000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);s(36,'data');v.setUint32(40,n*2,true);
+    return URL.createObjectURL(new Blob([b],{type:'audio/wav'}));
+  }
+  function go(){
+    var c=getCtx();
+    if(c){try{var s=c.createBufferSource();s.buffer=c.createBuffer(1,1,22050);s.connect(c.destination);s.start(0);}catch(e){}}
+    if(!el){try{el=document.createElement('audio');el.src=silentWav();el.loop=true;el.setAttribute('playsinline','');}catch(e){el=null;return;}}
+    if(el.paused){var p=el.play();if(p&&p.catch){p.catch(function(){});}}
+  }
+  ['touchend','pointerup','click'].forEach(function(t){document.addEventListener(t,function(){unlockAudio();go();},true);});
+  document.addEventListener('visibilitychange',function(){if(!el){return;}if(document.hidden){el.pause();}else{go();}});
+}
+iosAudioFix(function(){return AC;});
+
+document.addEventListener('visibilitychange',function(){if(!AC){return;}if(document.hidden){AC.suspend();}else if(!paused){AC.resume();}});
+
+buildCtl();bindPB();settle();
+window.__sim={edges:function(){return edges;},loads:function(){return loads;},solve:solve,settle:settle,get st(){return st;}};
+})();
+</script><script id="tsJs">
+(function(){'use strict';
+var CFG={"tabs": null, "ids": {"pause": "btnPause", "flow": "chkFlow", "snd": "btnSnd", "trip": "btnTrip", "olr": "btnResetOL", "pwr": "btnPower", "rst": "btnReset"}, "steps": {"": [["待機", "按「全部重設」。", "只有 PL4 亮。", ["rst"], "W 800"], ["按 PB2:第一段", "按 PB2(鍵盤 s)再放開。", "MC3、MC1、T1 通電,PL1 亮;約 3 秒後自動換段。", ["PB2"], "P PB2;W 900"], ["T1 時間到:換段", "啟動後等 T1 計時完成。", "MC1 斷電、MC3 斷電、MC2 通電,最後 MC1 再通電,PL2 亮。", ["sT1"], "P PB2;WI #sT1;W 1800"], ["按 PB1:停止", "第二段中按 PB1(鍵盤 a)。", "全部斷電,PL4 亮。", ["PB1"], "P PB2;WI #sT1;W 1800;P PB1;W 900"], ["過載,COS1 在 2", "運轉中按「模擬 OL 跳脫」。", "接觸器斷電,PL3 亮。", ["trip"], "P PB2;W 900;C trip;W 900"], ["過載,COS1 切到 1", "跳脫後按 COS1。", "PL3 熄,BZ 響。", ["btnCos"], "C trip;W 800;C #btnCos;W 900"], ["復歸", "按「OL 復歸」。", "PL4 亮;要重新按 PB2 才會啟動。", ["olr"], "P PB2;W 900;C trip;W 800;C olr;W 900"]]}, "cs": {"": ["P PB2", ""]}, "init": "", "take": ".pb,#btnPower,#btnTrip,#btnResetOL,#btnReset,.olhit,#fig2 .th,#btnCos,#sT1", "keys": ["a", "s"]};
+var $=function(i){return document.getElementById(i);};
+var idx=0,key=null,seen={},list=[];
+function curKey(){if(!CFG.tabs){return '';}for(var i=0;i<CFG.tabs.length;i++){var b=$(CFG.tabs[i]);if(b&&b.getAttribute('aria-pressed')==='true'){return CFG.tabs[i];}}return CFG.tabs[0];}
+function common(){var cs=CFG.cs[key]||CFG.cs[''];return [
+['共通:暫停與繼續','按空白鍵(或「暫停」鈕)。','出現「已暫停」:計時數字、流動線、馬達與蜂鳴聲都凍結,按鈕與送電、OL 鈕停用;再按一次從原進度繼續。',['pause'],cs[0]+';W 1500;SPACE;W 2000;SPACE'+(cs[1]?';'+cs[1]:'')],
+['共通:電流路徑與聲音','勾選「顯示電流路徑」並操作一次;再按「聲音」鈕開關。','橘色流動線只出現在有電流經過的導線,死路不變色;聲音「開」時按鈕與 MC 動作有聲,「關」後不再發聲(第一次點擊或按鍵後才有聲音)。',['flow','snd'],cs[0]+';K flow 1;W 2500'+(cs[1]?';'+cs[1]:'')]];}
+function build(){
+  key=curKey();list=(CFG.steps[key]||[]).concat(common());idx=0;seen={};
+  var d=$('tsDots');d.innerHTML='';
+  list.forEach(function(s,i){var b=document.createElement('button');b.type='button';b.textContent=i+1;b.title=s[0];b.setAttribute('aria-label','第 '+(i+1)+' 步:'+s[0]);b.addEventListener('click',function(){go(i);});d.appendChild(b);});
+  show();
+}
+
+var quiet=false,runId=0,running=false,allOn=false,allTok=0,runMsg='',sPause=false,jump=-1;   /* jump:全部播放中要改跳去的步驟(-1 表示沒有) */
+function bodyPaused(){return document.body.classList.contains('paused');}
+/* 只有使用者按下的暫停才凍結腳本;步驟「暫停與繼續」自己示範的暫停(sPause)不凍結,否則會卡死 */
+function frozen(){return bodyPaused()&&!sPause;}
+function sl(ms){return new Promise(function(r){var left=ms,last=performance.now(),my=runId;(function tick(){if(runId!==my){r();return;}var n=performance.now();if(!frozen()){left-=n-last;}last=n;if(left<=0){r();}else{setTimeout(tick,Math.min(50,Math.max(10,left)));}})();});}
+function hold(run){return new Promise(function(r){(function w(){if(frozen()&&run()){setTimeout(w,80);}else{r();}})();});}
+function pe(el,t){try{el.dispatchEvent(new PointerEvent(t,{bubbles:true,cancelable:true,pointerId:1,pointerType:'mouse',isPrimary:true}));}catch(x){}}
+function one(q){return targets(q)[0];}
+function clk(e){if(typeof e.click==='function'){e.click();}else{e.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));}}
+function parts(sc){return sc.split(';').map(function(x){return x.trim();}).filter(Boolean);}
+
+function showRun(){
+  var t=quiet?'':runMsg,ps=bodyPaused()&&!sPause;
+  if((running||allOn)&&!quiet){t=ps?'已暫停':(allOn?'全部播放中…':'執行中…');}
+  if($('tsRun').textContent!==t){$('tsRun').textContent=t;}
+}
+function updAll(){
+  var t=allOn?'■ 停止全部播放':'▶ 從頭播放全部';
+  $('tsAll').textContent=t;
+  $('tsAll').setAttribute('aria-pressed',allOn?'true':'false');
+  $('tsFrom').disabled=allOn;
+}
+function stopRun(){runId++;running=false;if(sPause){sPause=false;if(bodyPaused()){var b=$(CFG.ids.pause);if(b){b.click();}}}}
+function stopAll(){jump=-1;if(allOn){allOn=false;allTok++;updAll();}}
+function fail(x){running=false;allOn=false;allTok++;updAll();runMsg='執行失敗:'+(x&&x.message||x);showRun();}
+
+async function exec(sc,id){
+  var run=function(){return id===runId;};
+  running=true;runMsg='執行中…';sPause=false;showRun();
+  var cmds=parts('R;'+(CFG.init||'')+';'+sc);
+  for(var i=0;i<cmds.length&&run();i++){
+    await hold(run);if(!run()){break;}
+    var a=cmds[i].split(' '),c=a[0],e;
+    if(c==='R'){e=one('rst');if(e){clk(e);}await sl(450);}
+    else if(c==='P'){e=one(a[1]);if(e){pe(e,'pointerdown');await sl(320);pe(e,'pointerup');}await sl(450);}
+    else if(c==='D'){e=one(a[1]);if(e){pe(e,'pointerdown');}await sl(150);}
+    else if(c==='U'){e=one(a[1]);if(e){pe(e,'pointerup');}await sl(400);}
+    else if(c==='C'){e=one(a[1]);if(e){clk(e);}await sl(500);}
+    else if(c==='W'){await sl(+a[1]);}
+    else if(c==='WI'){e=one(a[1]);await sl(((e&&parseFloat(e.value))||3)*1000+600);}
+    else if(c==='S'){e=one(a[1]);if(e&&!e.disabled){e.value=a[2];e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));}await sl(150);}
+    else if(c==='K'){e=one(a[1]);if(e&&e.checked!==(a[2]==='1')){clk(e);}await sl(200);}
+    else if(c==='CI'){e=one(a[1]);if(e&&e.textContent.indexOf(a[2])>=0){clk(e);}await sl(300);}
+    else if(c==='CT'){var bs=document.querySelectorAll('button');for(var k=0;k<bs.length;k++){if(bs[k].textContent.indexOf(a[1])>=0){clk(bs[k]);break;}}await sl(400);}
+    else if(c==='SPACE'){
+      if(!sPause){sPause=true;}else{sPause=false;}
+      ['keydown','keyup'].forEach(function(t){document.dispatchEvent(new KeyboardEvent(t,{key:' ',bubbles:true}));});await sl(300);}
+  }
+  var ok=run();
+  if(ok){running=false;runMsg='已執行完';sPause=false;showRun();}
+  return ok;
+}
+/* 重播此步驟:全部播放中不中斷播放,取消目前這一步後從同一步重跑,跑完照常進入下一步;沒在全部播放時只跑這一步 */
+function play(){
+  quiet=false;if(allOn){jumpTo(idx);return;}
+  stopRun();var s=list[idx];if(!s){return;}runId++;exec(s[4]||'',runId).catch(fail);
+}
+/* 全部播放中跳到指定步驟(重播、上一步、下一步、點步驟編號):取消目前腳本,迴圈改到該步重跑,之後繼續往後播 */
+function jumpTo(i){jump=i;stopRun();}
+/* 從第 from 步開始播放到最後一步;每步結束停 2.5 秒讓人看結果;暫停鍵可暫停;自己動手操作電路才會停止 */
+async function runAll(from){
+  quiet=false;stopRun();allOn=true;var tok=++allTok;jump=-1;updAll();idx=from;
+  try{
+    while(allOn&&tok===allTok){
+      show();runId++;var id=runId;
+      var ok=await exec(list[idx][4]||'',id);
+      if(!allOn||tok!==allTok){return;}
+      if(jump>=0){idx=jump;jump=-1;continue;}
+      if(!ok){break;}
+      if(idx>=list.length-1){allOn=false;allTok++;updAll();runMsg='全部播放完畢';showRun();return;}
+      for(var left=2500;left>0&&jump<0;left-=100){await sl(100);if(!allOn||tok!==allTok){return;}}
+      if(jump>=0){idx=jump;jump=-1;continue;}
+      idx++;
+    }
+  }catch(x){fail(x);return;}
+  if(allOn&&tok===allTok){allOn=false;allTok++;updAll();showRun();}
+}
+function toggleAll(){if(allOn){stopRun();stopAll();runMsg='已停止全部播放';showRun();}else{runAll(0);}}
+function playFrom(){if(!allOn){runAll(idx);}}
+function go(i){
+  idx=Math.max(0,Math.min(list.length-1,i));show();
+  if(allOn){jumpTo(idx);return;}
+  if($('tsAuto').checked){play();}else{stopRun();runMsg='';showRun();}
+}
+function show(){
+  var s=list[idx];seen[idx]=true;
+  $('tsNo').textContent='步驟 '+(idx+1)+'/'+list.length;$('tsTitle').textContent=s[0];
+  $('tsDo').textContent=s[1];$('tsSee').textContent=s[2];
+  $('tsPrev').disabled=idx===0;$('tsNext').disabled=idx===list.length-1;
+  Array.prototype.forEach.call($('tsDots').children,function(b,i){b.className=i===idx?'c':(seen[i]?'v':'');});
+  apply();
+}
+function targets(t){var I=CFG.ids,q;
+  if(I[t]){q='#'+I[t];}else if(t.charAt(0)==='#'||t.charAt(0)==='['){q=t;}else{q='[data-pb="'+t+'"]';}
+  try{return Array.prototype.slice.call(document.querySelectorAll(q));}catch(e){return [];}}
+function apply(){
+  Array.prototype.forEach.call(document.querySelectorAll('.tsHl'),function(e){e.classList.remove('tsHl');});
+  var s=list[idx];if(!s){return;}
+  s[3].forEach(function(t){targets(t).forEach(function(e){(e.closest&&e.tagName==='INPUT'&&e.closest('label')||e).classList.add('tsHl');});});
+}
+
+
+/* ---- 輸入 ---- */
+$('tsPlay').addEventListener('click',play);
+$('tsAll').addEventListener('click',toggleAll);
+$('tsFrom').addEventListener('click',playFrom);
+$('tsPrev').addEventListener('click',function(){go(idx-1);});
+$('tsNext').addEventListener('click',function(){go(idx+1);});
+document.addEventListener('keydown',function(e){
+  var t=e.target&&e.target.tagName;if(t==='INPUT'||t==='SELECT'||e.ctrlKey||e.metaKey||e.altKey){return;}
+  if(e.key==='ArrowLeft'){go(idx-1);}else if(e.key==='ArrowRight'){go(idx+1);}
+});
+/* 腳本或全部播放進行中,您親手操作電路(選擇開關、ON 鈕、送電/OL/重設鈕、秒數欄,或 a s d f 鍵)就停止,避免腳本把您的操作蓋掉。
+   暫停鈕、聲音鈕、電流路徑、步驟區都不會中斷腳本。 */
+var TAKE=CFG.take;
+function userTook(e){
+  if(!e.isTrusted||!(running||allOn)||frozen()){return;}
+  if(e.type==='pointerdown'){var t=e.target;if(!(t&&t.closest&&t.closest(TAKE))){return;}}
+  else{var tg=e.target&&e.target.tagName;if(tg==='INPUT'||tg==='SELECT'||e.ctrlKey||e.metaKey||e.altKey){return;}}
+  stopRun();stopAll();runMsg='已停止(改由您手動操作)';showRun();
+}
+document.addEventListener('pointerdown',userTook,true);
+document.addEventListener('keydown',function(e){if(CFG.keys.indexOf((e.key||'').toLowerCase())>=0){userTook(e);}},true);
+setInterval(function(){if(curKey()!==key){stopRun();stopAll();runMsg='';build();}else{apply();}showRun();},400);
+window.__tsRun=function(sc){quiet=true;stopRun();stopAll();runId++;var id=runId;return exec(sc||'',id).catch(function(x){fail(x);return false;});};
+window.__tsStop=function(){stopRun();stopAll();};
+window.__ts={steps:function(){return list;}};
+build();updAll();
+new MutationObserver(showRun).observe(document.body,{attributes:true,attributeFilter:['class']});
+})();
+</script>
+<script id="collapseJs">
+/* 每張卡片右上角加收合鈕;沒有標題的卡片自動補標題 */
+(function(){
+  'use strict';
+  function init(card){
+    if(card.querySelector(':scope > .cbtn')){return;}
+    var h=card.querySelector(':scope > h2, :scope > h3');
+    if(!h){
+      h=document.createElement('h2');h.className='xh';
+      h.textContent=card.getAttribute('aria-label')||(card.classList.contains('controls')?'操作':'控制電路');
+      card.insertBefore(h,card.firstChild);
+    }
+    var name=(h.textContent||'').replace(/【.*?】/g,'').trim()||'此區塊';
+    var b=document.createElement('button');
+    b.type='button';b.className='cbtn';
+    b.innerHTML='<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" focusable="false"><path d="M3.5 6h11L9 13z" fill="currentColor"/></svg>';
+    function sync(){
+      var c=card.classList.contains('collapsed');
+      b.setAttribute('aria-expanded',c?'false':'true');
+      b.setAttribute('aria-label',(c?'展開':'收合')+'「'+name+'」');
+      b.title=(c?'展開':'收合')+name;
+    }
+    function toggle(){card.classList.toggle('collapsed');sync();}
+    b.addEventListener('click',toggle);
+    /* 空白鍵在鈕上用來收合,不要觸發頁面的暫停 */
+    b.addEventListener('keydown',function(e){if(e.key===' '){e.preventDefault();e.stopPropagation();if(!e.repeat){toggle();}}});
+    b.addEventListener('keyup',function(e){if(e.key===' '){e.preventDefault();e.stopPropagation();}});
+    h.addEventListener('click',toggle);
+    card.classList.add('collapsible');
+    card.appendChild(b);sync();
+  }
+  function all(){Array.prototype.forEach.call(document.querySelectorAll('.card'),init);}
+  all();
+})();
+</script>
+<script id="netJs">
+(function(){'use strict';
+var V={"12|None": {"n": 15, "pg": {"35,40": 0, "108,40": 0, "108,75": 0, "75,115": 1, "75,482": 1, "140,115": 2, "140,482": 2, "134,40": 0, "170,40": 3, "190,40": 3, "248,40": 3, "306,40": 3, "364,40": 3, "422,40": 3, "480,40": 3, "538,40": 3, "596,40": 3, "660,40": 3, "190,184": 3, "190,216": 4, "190,250": 4, "248,192": 3, "248,208": 4, "248,250": 4, "190,312": 4, "190,328": 5, "190,390": 5, "190,482": 5, "248,390": 5, "248,482": 5, "306,192": 3, "306,208": 6, "306,250": 6, "364,250": 6, "364,84": 3, "364,116": 7, "364,150": 7, "364,192": 7, "364,208": 6, "364,482": 6, "422,84": 3, "422,116": 8, "422,184": 8, "422,250": 8, "480,192": 3, "480,208": 8, "480,250": 8, "422,312": 8, "422,328": 9, "422,390": 9, "422,482": 9, "480,390": 9, "480,482": 9, "538,192": 3, "538,208": 10, "538,250": 10, "596,192": 3, "596,208": 10, "596,250": 10, "538,482": 10, "660,312": 3, "660,328": 11, "660,482": 11, "75,518": 12, "75,540": 12, "140,540": 12, "140,518": 12, "140,561": 12, "660,518": 13, "660,586": 13, "538,586": 13, "538,518": 13, "480,586": 13, "480,518": 13, "422,586": 13, "422,518": 13, "364,586": 13, "364,518": 13, "248,586": 13, "248,518": 13, "190,586": 13, "190,518": 13, "147,586": 13, "102,586": 14, "45,586": 14, "45,80": 14, "35,80": 14}, "adj": [[1, 2, 3], [0], [0], [0, 4, 4, 6, 7, 8, 8, 10, 10, 11], [3, 3, 5], [4], [3, 7], [3, 6], [3, 3, 9], [8], [3, 3], [3], [14], [14], [13, 12]], "tm": [["13", 220.8, 175, 23.2, 3, null], ["14", 220.8, 209, 23.2, 4, null], ["21", 162.8, 295, 23.2, 4, null], ["22", 162.8, 329, 23.2, 5, null], ["13", 278.8, 175, 23.2, 3, null], ["14", 278.8, 209, 23.2, 6, null], ["13", 336.8, 175, 23.2, 7, null], ["14", 336.8, 209, 23.2, 6, null], ["83", 452.8, 175, 23.2, 3, null], ["84", 452.8, 209, 23.2, 8, null], ["21", 394.8, 295, 23.2, 8, null], ["22", 394.8, 329, 23.2, 9, null], ["1", 517.0, 175, 17.0, 3, null], ["3", 517.0, 209, 17.0, 10, null], ["83", 568.8, 175, 23.2, 3, null], ["84", 568.8, 209, 23.2, 10, null], ["21", 632.8, 295, 23.2, 3, null], ["22", 632.8, 329, 23.2, 11, null], ["8", 343.0, 75, 17.0, 3, null], ["5", 343.0, 109, 17.0, 7, null], ["8", 401.0, 75, 17.0, 3, null], ["6", 401.0, 109, 17.0, 8, null], ["NO", 162.8, 160, 23.2, 3, null], ["NO", 162.8, 222, 23.2, 4, null], ["NC", 112, 46, 23.2, 0, null], ["NC", 178, 46, 23.2, 3, null], ["A1", 162.8, 464, 23.2, 5, null], ["A2", 162.8, 520, 23.2, 13, null], ["A1", 336.8, 464, 23.2, 6, null], ["A2", 336.8, 520, 23.2, 13, null], ["A1", 394.8, 464, 23.2, 9, null], ["A2", 394.8, 520, 23.2, 13, null], ["2", 517.0, 464, 17.0, 10, null], ["7", 517.0, 520, 17.0, 13, null], ["PL1", 213.2, 464, 30.8, 5, null], ["PL1", 213.2, 520, 30.8, 13, null], ["PL2", 445.2, 464, 30.8, 9, null], ["PL2", 445.2, 520, 30.8, 13, null], ["PL3", 40.2, 464, 30.8, 1, null], ["PL3", 40.2, 520, 30.8, 12, null], ["PL4", 625.2, 464, 30.8, 11, null], ["PL4", 625.2, 520, 30.8, 13, null], ["BZ", 112.8, 464, 23.2, 2, null], ["BZ", 112.8, 520, 23.2, 12, null], ["COM", 114, 66, 30.8, 0, null]], "col": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]}},CIRC='12',TABS=null,KMAP={},ANCH='btnReset',HIDE2=null;
+var B=document.body,svg=document.getElementById('fig'),NS='http://www.w3.org/2000/svg';
+function el(t,a,p){var e=document.createElementNS(NS,t);for(var k in a){e.setAttribute(k,a[k]);}if(p){p.appendChild(e);}return e;}
+function pts(d){var r=[],x=0,y=0,m,re=/([MHVL])\s*([\d.\-]+)(?:[ ,]([\d.\-]+))?/g;
+  while((m=re.exec(d))){var v=parseFloat(m[2]);if(m[1]==='H'){x=v;}else if(m[1]==='V'){y=v;}else{x=v;y=parseFloat(m[3]);}r.push(x+','+y);}return r;}
+function curKey(){var id='None';if(TABS){for(var i=0;i<TABS.length;i++){var b=document.getElementById(TABS[i]);if(b&&b.getAttribute('aria-pressed')==='true'){id=TABS[i];break;}}if(!id){id=TABS[0];}id=KMAP[id]||id;}return CIRC+'|'+id;}
+var gC,gH,gT,focus=-1,cur=null,miss=0,lastKey=null;
+function setFocus(g){focus=g;B.classList.toggle('netfocus',g>=0);
+  document.querySelectorAll('#fig .wc,#fig .tm').forEach(function(e){e.classList.toggle('fo',+e.getAttribute('data-g')===g);});}
+function layer(id,before){var g=document.getElementById(id);if(g){g.innerHTML='';return g;}g=el('g',{id:id});before?before.parentNode.insertBefore(g,before):svg.appendChild(g);return g;}
+function rebuild(){
+  var gW=svg.querySelector('#wires');if(!gW||!gW.querySelector('path.w')){return;}
+  var key=curKey(),D=V[key];if(!D){return;}lastKey=key;
+  gC=layer('wcol',gW);gH=layer('whit',gW.nextSibling);gT=layer('tmk');svg.appendChild(gT);setFocus(-1);
+  var col=D.col;miss=0;function vc(g){return 'var(--n'+col[g]+')';}
+  Array.prototype.forEach.call(gW.querySelectorAll('path.w'),function(p){
+    var d=p.getAttribute('d'),q=pts(d),g;for(var i=0;i<q.length&&g===undefined;i++){g=D.pg[q[i]];}
+    if(g===undefined){miss++;return;}
+    el('path',{d:d,'class':'wc','data-g':g,style:'stroke:'+vc(g)},gC);el('path',{d:d,'class':'wh','data-g':g},gH);});
+  D.tm.forEach(function(t){var g=el('g',{'class':'tm','data-g':t[4],style:'--g:'+vc(t[4])},gT);
+    if(t[5]){el('line',{x1:t[5][0],y1:t[5][1],x2:t[5][2],y2:t[5][3]},g);}
+    el('rect',{x:t[1],y:t[2],width:t[3],height:16,rx:3.5},g);el('text',{x:t[1]+t[3]/2,y:t[2]+8.5},g).textContent=t[0];});
+  if(HIDE2&&key===HIDE2[0]){Array.prototype.forEach.call(svg.querySelectorAll('#labels text'),function(e){if(e.textContent==='2'&&e.getAttribute('x')===HIDE2[1]&&e.getAttribute('y')===HIDE2[2]){e.style.display='none';}});}
+  window.__net={miss:miss,key:key,n:D.tm.length,wc:gC.childNodes.length};
+}
+svg.addEventListener('click',function(e){var t=e.target;
+  if(B.classList.contains('netcolor')&&t.classList&&t.classList.contains('wh')){var g=+t.getAttribute('data-g');setFocus(focus===g?-1:g);}
+  else if(focus>=0&&!(t.closest&&t.closest('#parts'))){setFocus(-1);}});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&focus>=0){setFocus(-1);}});
+var anchor=document.getElementById(ANCH);
+function mk(id,txt,cls,fn){var b=document.createElement('button');b.className=anchor.className;b.id=id;b.type='button';b.setAttribute('aria-pressed','false');b.textContent=txt(false);
+  b.addEventListener('click',function(){var v=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',v?'true':'false');b.textContent=txt(v);B.classList.toggle(cls,v);if(fn){fn(v);}});return b;}
+var bn=mk('btnNet',function(v){return v?'色彩:彩色':'色彩:原始';},'netcolor',function(v){if(!v){setFocus(-1);}});
+var bt=mk('btnTm',function(v){return v?'端子編號:顯示':'端子編號:隱藏';},'netmark');
+anchor.parentNode.insertBefore(bn,anchor.nextSibling);anchor.parentNode.insertBefore(bt,bn.nextSibling);
+var pend=false;
+new MutationObserver(function(){if(pend){return;}pend=true;Promise.resolve().then(function(){pend=false;rebuild();});}).observe(svg.querySelector('#wires'),{childList:true});
+rebuild();
+})();
+</script>
+<script id="olJs">
+(function(){'use strict';
+/* OL 直接操作:點圖上的 OL(控制電路)或主電路的積熱電驛方框 = 按「模擬 OL 跳脫」;跳脫後再點 = 按「OL 復歸」。
+   直接代按原有的兩顆鈕(click),所以暫停、斷電時的停用、音效與說明文字都沿用原本的處理。 */
+var svg=document.getElementById('fig'),svg2=document.getElementById('fig2'),NS='http://www.w3.org/2000/svg';
+var $=function(i){return document.getElementById(i);};
+function bT(){return $('btnTrip')||$('bT');}
+function bO(){return $('btnResetOL')||$('bO');}
+function usable(b){return !!b&&!b.disabled&&!b.hidden;}
+function act(){if(usable(bT())){return 'trip';}if(usable(bO())){return 'reset';}return 'off';}
+var TIP={trip:'點一下:模擬 OL 跳脫',reset:'點一下:OL 復歸',off:'目前不能操作(斷電或暫停中)'};
+function fire(){var a=act();if(a==='trip'){bT().click();}else if(a==='reset'){bO().click();}}
+function el(t,a,p){var e=document.createElementNS(NS,t);for(var k in a){e.setAttribute(k,a[k]);}if(p){p.appendChild(e);}return e;}
+var hm=[],tm=[];
+function mark(e,ti){var a=act();e.classList.toggle('off',a==='off');ti.textContent=TIP[a];e.setAttribute('aria-label','OL '+TIP[a]);}
+function thText(){  /* 壓在積熱電驛方框上的文字不接收滑鼠事件,點整個方框都有效 */
+  if(!svg2){return;}
+  var ths=Array.prototype.map.call(svg2.querySelectorAll('.th'),function(r){return r.getBoundingClientRect();});
+  if(!ths.length){return;}
+  Array.prototype.forEach.call(svg2.querySelectorAll('text'),function(t){
+    var q=t.getBoundingClientRect(),cx=q.x+q.width/2,cy=q.y+q.height/2;
+    var over=ths.some(function(b){return cx>=b.x&&cx<=b.x+b.width&&cy>=b.y&&cy<=b.y+b.height;});
+    if(over&&t.style.pointerEvents!=='none'){t.style.pointerEvents='none';}
+  });
+}
+function refresh(){hm.concat(tm).forEach(function(x){mark(x[0],x[1]);});thText();}
+var RE=/^(OL|96|98|95(\/97)?)$/;
+function rebuild(){
+  var old=document.getElementById('olhit');if(old){old.parentNode.removeChild(old);}hm=[];
+  var bars=svg.querySelectorAll('.olbar,.ol33');if(!bars.length){return;}
+  var g=el('g',{id:'olhit'});svg.appendChild(g);
+  var terms=svg.querySelectorAll('circle.term'),labs=svg.querySelectorAll('#labels text');
+  Array.prototype.forEach.call(bars,function(ob){
+    var b;try{b=ob.getBBox();}catch(x){return;}
+    if(!b||(!b.width&&!b.height)){return;}
+    var x0=b.x,y0=b.y,x1=b.x+b.width,y1=b.y+b.height;
+    var L=x0-45,R=x1+16,T=y0-18,B=y1+18;
+    Array.prototype.forEach.call(terms,function(c){
+      var cx=+c.getAttribute('cx'),cy=+c.getAttribute('cy'),r=+c.getAttribute('r');
+      if(cx>=L&&cx<=R&&cy>=T&&cy<=B){x0=Math.min(x0,cx-r);x1=Math.max(x1,cx+r);y0=Math.min(y0,cy-r);y1=Math.max(y1,cy+r);}
+    });
+    Array.prototype.forEach.call(labs,function(t){
+      if(!RE.test((t.textContent||'').trim())){return;}
+      var q;try{q=t.getBBox();}catch(x){return;}
+      var mx=q.x+q.width/2,my=q.y+q.height/2;
+      if(mx>=L-10&&mx<=x1+75&&my>=T-6&&my<=B+6){x0=Math.min(x0,q.x);x1=Math.max(x1,q.x+q.width);y0=Math.min(y0,q.y);y1=Math.max(y1,q.y+q.height);}
+    });
+    var p=6,r=el('rect',{x:x0-p,y:y0-p,width:x1-x0+2*p,height:y1-y0+2*p,rx:6,'class':'olhit',fill:'none',tabindex:'0',role:'button'},g);
+    var ti=el('title',{},r);mark(r,ti);hm.push([r,ti]);
+    ['pointerenter','focus'].forEach(function(t){r.addEventListener(t,function(){mark(r,ti);});});
+    r.addEventListener('click',fire);
+    r.addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.repeat){e.preventDefault();fire();}});
+  });
+}
+/* 主電路的積熱電驛方框 */
+if(svg2){
+  Array.prototype.forEach.call(svg2.querySelectorAll('.th'),function(r){
+    var ti=el('title',{},r);mark(r,ti);tm.push([r,ti]);
+    r.addEventListener('pointerenter',function(){mark(r,ti);});
+  });
+  svg2.addEventListener('click',function(e){var t=e.target;if(t&&t.closest&&t.closest('.th')){fire();}});
+}
+var w=svg.querySelector('#wires'),pend=false;
+if(w){new MutationObserver(function(){if(pend){return;}pend=true;Promise.resolve().then(function(){pend=false;rebuild();});}).observe(w,{childList:true});}
+rebuild();thText();
+setInterval(refresh,250);   /* 滑鼠停在 OL 上時,送電、暫停、跳脫狀態改變也要即時更新提示 */
+window.__ol={n:function(){return document.querySelectorAll('#olhit .olhit').length;}};
+})();
+</script>
+<script id="qzJs">
+(function(){'use strict';
+/* 選擇題:故障注入、量電壓、公布答案動畫。依賴 window.__sim(主程式)與 window.__tsRun(測試步驟引擎)。
+   故障只改 edges 的導通條件或 loads 的 key,不動各電路的 build 程式;收合卡片、離開題目就全部還原。 */
+var S=window.__sim;if(!S||!window.__tsRun){return;}
+var NS='http://www.w3.org/2000/svg',svg=document.getElementById('fig');
+function $(i){return document.getElementById(i);}
+function el(t,a,p){var e=document.createElementNS(NS,t);for(var k in a){e.setAttribute(k,a[k]);}if(p){p.appendChild(e);}return e;}
+function layer(id){var g=svg.querySelector('#'+id);if(!g){g=el('g',{id:id},svg);}return g;}
+
+var IDS={reset:'btnReset',flow:'chkFlow',pause:'btnPause'},TABS=null,SKIP=['t'];
+function Z(b){return {x:b[0]-3,y:b[1]-3,w:b[2]+6,h:b[3]+6};}
+function M(n,p){var r=ZONE[n];p=(p===undefined?2:p);return {x:r.x-p,y:r.y-p,w:r.w+2*p,h:r.h+2*p};}
+function CT(x,y){return Z([x-13,y-9,26,18]);}
+function CL(x,y){return Z([x-18,y-18,36,36]);}
+function O(t,z,f){return {t:t,z:z,f:f};}
+function E(n){return {open:[n+'|'+n+'b']};}
+function P(stem,opts,ans,hint,demo,why,zs){return {t:'原理',meth:['look'],stem:stem,opts:opts,ans:ans,hint:hint,demo:demo,why:why,
+  stages:[{cap:'看虛線框標出的元件',run:demo,flow:true,hold:1500,marks:zs.map(function(n){return M(n);})}]};}
+function F(meth,stem,opts,ans,hint,demo,why,z){return {t:'故障',meth:[meth],stem:stem,opts:opts,ans:ans,hint:hint,demo:demo,why:why,mark:M(z)};}
+var ZONE={'PB2 按鈕':Z([180,180,44,42]),'MC1 接點(PB2 旁)':CT(248,200),'MC2 常閉接點':CT(190,320),'T1 延時 b 接點':Z([354,80,40,40]),'T1 延時 a 接點':Z([412,80,40,40]),
+ 'MC3 接點(MC1 列)':CT(364,200),'MC3 常閉接點':CT(422,320),'T1 瞬時接點':CT(538,200),'MC3 線圈':CL(190,500),'MC1 線圈':CL(364,500),'MC2 線圈':CL(422,500),'T1 線圈':CL(538,500),'MC2 線圈上方導線':Z([414,396,74,50])};
+var PTS=[[1,'i',422,160,'T1 延時 a 接點下方'],[2,'F2',422,360,'MC3 常閉接點下方'],[3,'MC2t',422,465,'MC2 線圈上端']];
+var R='P PB2;WI #sT1;W 1800';
+var Q=[
+P('換段時 MC1 會先斷電，為什麼 T1 不會跟著斷電？',[O('T1 時間到之後，線圈不需要電也能保持','T1 線圈'),O('PB2 放開後還是接通，持續供電給 T1','PB2 按鈕'),O('T1 自己的瞬時接點閉合，繼續供電給 T1',['T1 瞬時接點','T1 線圈']),O('MC3 的接點閉合，繼續供電給 T1 線圈','MC3 接點(MC1 列)')],2,
+ '看 T1 線圈上方有哪兩個接點可以供電。',R,['T1 線圈上方有 T1 瞬時接點和 MC1 接點兩條路。','換段時 MC1 暫時斷電，仍可經 T1 瞬時接點供電。'],['T1 瞬時接點','T1 線圈']),
+P('換段時 MC3 和 MC2 為什麼不會同時通電？',[O('兩列各有對方的常閉接點，互相擋住',['MC2 常閉接點','MC3 常閉接點']),O('T1 的線圈一次只能讓一個接觸器通電','T1 線圈'),O('PB2 放開後，MC3 那一列就永遠沒電','PB2 按鈕'),O('MC1 接點會同時切斷 MC3 和 MC2 兩列','MC1 接點(PB2 旁)')],0,
+ '找一找 MC3 列和 MC2 列的常閉接點是誰的。',R,['MC3 列有 MC2 的常閉接點，MC2 列有 MC3 的常閉接點。','一個通電時另一列就被打開，這就是互鎖。'],['MC2 常閉接點','MC3 常閉接點']),
+F('look','啟動後第一段正常，但 T1 時間到後全部斷電，回到 PL4 亮。哪裡故障？',[O('MC2 線圈燒毀，內部導線已經斷掉','MC2 線圈',{coil:'MC2'}),O('MC2 列的 MC3 常閉接點接觸不良','MC3 常閉接點',E('k8')),O('T1 線圈燒毀，內部導線已經斷掉','T1 線圈',{coil:'T1'}),O('T1 線圈上方的瞬時接點接觸不良','T1 瞬時接點',E('k9'))],3,
+ '換段時 MC1 會暫時斷電，這時 T1 靠什麼保持？',R,['換段時 MC1 先斷電，T1 要靠自己的瞬時接點保持。','瞬時接點接觸不良，T1 跟著斷電，電路就全部停止。'],'T1 瞬時接點'),
+F('look','按住 PB2 約 1 秒後放開：MC3、MC1 立刻斷電，只剩 T1 通電。哪裡故障？',[O('MC1 列的 MC3 常開接點接觸不良','MC3 接點(MC1 列)',E('k5')),O('PB2 旁邊的 MC1 常開接點接觸不良','MC1 接點(PB2 旁)',E('k1')),O('T1 線圈上方的瞬時接點接觸不良','T1 瞬時接點',E('k9')),O('MC3 列的 MC2 常閉接點接觸不良','MC2 常閉接點',E('k2'))],1,
+ '放開 PB2 後，MC3 要靠哪一個接點繼續通電？','D PB2;W 1200;U PB2;W 1200',['放開 PB2 後，MC3 要靠旁邊的 MC1 常開接點保持。','這個接點接觸不良，MC3 斷電，MC1 也跟著斷電。'],'MC1 接點(PB2 旁)'),
+F('volt','T1 時間到後 MC3 斷電、T1 通電，但 MC2、PL2 沒有反應。請量電壓判斷。',[O('MC2 列的 T1 延時 a 接點接觸不良','T1 延時 a 接點',E('t6')),O('MC3 常閉接點下方到線圈的導線斷線','MC2 線圈上方導線',{open:['F2|MC2t','F2|PL2t']}),O('MC2 列的 MC3 常閉接點接觸不良','MC3 常閉接點',E('k8')),O('MC2 線圈燒毀，內部導線已經斷掉','MC2 線圈',{coil:'MC2'})],2,
+ '由上往下量，找電壓從 220 V 變 0 V 的地方。',R,['第 1 點有 220 V，第 2 點變成 0 V。','斷開的地方在兩點之間，就是 MC3 常閉接點。'],'MC3 常閉接點')];
+window.__FIGH='none';   /* 只有測試步驟頁:圖不縮到視窗高度,寬度上限 540 px;選擇題頁照一般電路 */
+(function(){var s=document.createElement('style');s.textContent='.stView{max-width:540px!important;margin-left:auto!important;margin-right:auto!important}';document.head.appendChild(s);})();
+/* ---- 故障注入與還原 ---- */
+var active=null,curF=null,lastE=null,lastL=null,lastE0=null,lastL0=null;
+function setFault(f){
+  if(active){active.forEach(function(fn){fn();});active=null;}
+  if(f){
+    var rest=[];
+    ['open','short'].forEach(function(t){(f[t]||[]).forEach(function(id){
+      var p=id.split('|'),n=0;
+      S.edges().forEach(function(e){
+        if((e.a===p[0]&&e.b===p[1])||(e.a===p[1]&&e.b===p[0])){var o=e.on;e.on=t==='open'?function(){return false;}:function(){return true;};rest.push(function(){e.on=o;});n++;}
+      });
+      if(n!==1){console.warn('qz: 故障邊 '+id+' 找到 '+n+' 條');}
+    });});
+    if(f.coil){S.loads().forEach(function(L){if(L.key===f.coil){var k=L.key;L.key='~'+k;rest.push(function(){L.key=k;});}});}
+    active=rest;
+  }
+  curF=f||null;lastE=S.edges();lastL=S.loads();lastE0=lastE[0];lastL0=lastL[0];
+  $('qzPill').hidden=!active;
+  S.settle();
+  refreshReads();
+}
+/* 有些電路的測試步驟會點分頁鈕而重建電路(edges 換成新陣列),故障要跟著重新注入 */
+setInterval(function(){var e=S.edges(),l=S.loads();if(curF&&(e!==lastE||l!==lastL||e[0]!==lastE0||l[0]!==lastL0)){setFault(curF);}},40);
+function faultOf(q){return q.t==='故障'?q.opts[q.ans].f:null;}
+
+/* ---- 畫面:虛線框、量電壓測點 ---- */
+function scrollRects(rs){
+  var m=svg.getScreenCTM();if(!m||!rs||!rs.length||!layoutEl){return;}
+  var x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  rs.forEach(function(r){var x=r.r?r.x-r.r:r.x,y=r.r?r.y-r.r:r.y,w=r.r?r.r*2:r.w,h=r.r?r.r*2:r.h;
+    var p=new DOMPoint(x,y).matrixTransform(m),q=new DOMPoint(x+w,y+h).matrixTransform(m);
+    x0=Math.min(x0,p.x);y0=Math.min(y0,p.y);x1=Math.max(x1,q.x);y1=Math.max(y1,q.y);});
+  var sc=null,cands=[viewEl,rightEl,svg.closest('.qz-fig')];
+  cands.forEach(function(c){if(!sc&&c&&c.scrollHeight>c.clientHeight+4&&/(auto|scroll)/.test(getComputedStyle(c).overflowY)){sc=c;}});
+  if(!sc){return;}
+  var b=sc.getBoundingClientRect();
+  if(y0<b.top+8||y1>b.bottom-8){sc.scrollTo({top:Math.max(0,sc.scrollTop+(y0+y1)/2-(b.top+b.height/2)),behavior:reduce?'auto':'smooth'});}
+}
+function setMarks(m){
+  var g=layer('qzmk');g.innerHTML='';scrollRects((m||[]).filter(Boolean));
+  (m||[]).forEach(function(k){
+    if(k.r){el('circle',{cx:k.x,cy:k.y,r:k.r,'class':'qzmark',fill:'none'},g);}
+    else{el('rect',{x:k.x,y:k.y,width:k.w,height:k.h,rx:6,'class':'qzmark',fill:'none'},g);}
+  });
+}
+var voltOn=false,badges={},lastP=null;
+/* 量電壓讀數即時更新(W2):每個讀數記住自己的測點 p,輪詢時重算,不靠 st 快照(st 看不到故障注入/排除造成的變化) */
+function netOf(r){return r.rnet||r.rn||{};}
+function readTx(p,v){return '測點 '+p[0]+'（'+p[4]+'）對 T 線:'+v+' V';}
+function setBadge(b,v){var t=b.querySelector('text');t.setAttribute('class',v?'v220':'v0');t.textContent=v+' V';}
+function refreshReads(){
+  if(!voltOn){return;}var ns=Object.keys(badges);if(!ns.length){return;}
+  var net;try{net=netOf(S.solve());}catch(x){return;}
+  ns.forEach(function(n){var o=badges[n],v=net[o.p[1]]?220:0;
+    if(o.v!==v){o.v=v;setBadge(o.g,v);if(lastP&&lastP[0]===o.p[0]){$('qzRead').textContent=readTx(o.p,v);}}});
+}
+function drawPts(){
+  var g=layer('qzpts');g.innerHTML='';badges={};lastP=null;
+  if(!voltOn){return;}
+  (Q[cur].pts||PTS).forEach(function(p){
+    var gg=el('g',{'class':'qzpt','data-n':p[0],tabindex:'0',role:'button','aria-label':'測點 '+p[0]+':'+p[4]},g);
+    el('circle',{cx:p[2],cy:p[3],r:16,'class':'qzhit',fill:'none'},gg);
+    el('circle',{cx:p[2],cy:p[3],r:7,'class':'qzdot'},gg);
+    el('text',{x:p[2],y:p[3]+3.2,'class':'qznum'},gg).textContent=p[0];
+    gg.addEventListener('click',function(){measure(p);});
+    gg.addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.repeat){e.preventDefault();measure(p);}});
+  });
+}
+function measure(p){
+  var v=netOf(S.solve())[p[1]]?220:0,g=layer('qzpts');
+  if(badges[p[0]]){g.removeChild(badges[p[0]].g);}
+  var b=el('g',{'class':'qzbd'},g);
+  el('rect',{x:p[2]+10,y:p[3]-17,width:46,height:18,rx:4},b);
+  el('text',{x:p[2]+33,y:p[3]-4,'class':v?'v220':'v0'},b).textContent=v+' V';
+  badges[p[0]]={g:b,p:p,v:v};lastP=p;
+  $('qzRead').textContent=readTx(p,v);bar();
+}
+function setVolt(v){
+  voltOn=v;var b=$('qzVolt');b.setAttribute('aria-pressed',v?'true':'false');b.textContent=v?'量電壓:開':'量電壓:關';
+  $('qzRead').textContent=v?'點圖上的編號圈量電壓(紅棒接測點、黑棒接 T 線)。':'';drawPts();bar();if(v){toFig();}
+}
+setInterval(refreshReads,200);
+
+/* ---- 選項對應元件:淡化其他元件(線路不動)。滑鼠移到選項、鍵盤聚焦、或按選項旁的 ◎(手機用) ---- */
+var eye=-1,hoverI=-1;
+function zl(z){return (Array.isArray(z)?z:[z]);}
+function shapes(e){return e.matches&&e.matches('circle,line,rect,polygon,path,text')?[e]:Array.prototype.slice.call(e.querySelectorAll('circle,line,rect,polygon,path,text'));}
+function bbOf(e){var x0=1e9,y0=1e9,x1=-1e9,y1=-1e9,n=0,m=svg.getScreenCTM();if(!m){return null;}var inv=m.inverse();
+  shapes(e).forEach(function(c){if(c.classList.contains('hit')||c.classList.contains('halo')){return;}var r=c.getBoundingClientRect();
+    if(!r.width&&!r.height){return;}var p=new DOMPoint(r.left,r.top).matrixTransform(inv),q=new DOMPoint(r.right,r.bottom).matrixTransform(inv);
+    x0=Math.min(x0,p.x,q.x);y0=Math.min(y0,p.y,q.y);x1=Math.max(x1,p.x,q.x);y1=Math.max(y1,p.y,q.y);n++;});
+  return n?{cx:(x0+x1)/2,cy:(y0+y1)/2}:null;}
+function inZ(b,rs,m){return rs.some(function(r){return r.r?Math.hypot(b.cx-r.x,b.cy-r.y)<=r.r+m:(b.cx>=r.x-m&&b.cx<=r.x+r.w+m&&b.cy>=r.y-m&&b.cy<=r.y+r.h+m);});}
+function clearFocus(){document.body.classList.remove('qzfocus');Array.prototype.forEach.call(svg.querySelectorAll('.qzfo'),function(e){e.classList.remove('qzfo');});focusTx='';}
+function hits(z){var rs=zl(z).map(function(n){return ZONE[n];}).filter(Boolean),n=0;
+  Array.prototype.forEach.call(svg.querySelectorAll('#parts>*'),function(e){var b=bbOf(e);if(b&&inZ(b,rs,6)){n++;}});return n;}
+function applyFocus(){
+  clearFocus();var q=Q[cur],i=eye>=0?eye:hoverI;
+  if(i<0||!q||!q.opts[i]||!q.opts[i].z){bar();return;}
+  var names=zl(q.opts[i].z),rs=names.map(function(n){return ZONE[n];}).filter(Boolean);if(!rs.length){bar();return;}
+  document.body.classList.add('qzfocus');
+  Array.prototype.forEach.call(svg.querySelectorAll('#parts>*'),function(e){var b=bbOf(e);if(b&&inZ(b,rs,6)){e.classList.add('qzfo');}});
+  Array.prototype.forEach.call(svg.querySelectorAll('#labels text'),function(t){var b=bbOf(t);if(b&&inZ(b,rs,30)){t.classList.add('qzfo');}});
+  focusTx='圖上標出:'+names.join('、')+'(其他元件已淡化)';scrollRects(rs);
+}
+function ensureFig(){}
+
+/* ---- 作答流程 ---- */
+var hintOn=[],cur=0,tok=0,res=Q.map(function(){return {pick:null,shown:false};}),LET=['A','B','C','D'];
+function wait(ms,my){return new Promise(function(r){var t=0,iv=setInterval(function(){t+=100;if(my!==tok||t>=ms){clearInterval(iv);r();}},100);});}
+var cardVis=true,reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion:reduce)').matches;
+var focusTx='';
+function bar(){}
+function setCap(s){$('qzCap').textContent=s||'';bar();}
+function toFig(){}
+function setFlow(on){var c=$(IDS.flow);if(c&&c.checked!==on){c.click();}}
+function unfreeze(){if(document.body.classList.contains('paused')){$(IDS.pause).click();}}
+function freezeEnd(){if(!document.body.classList.contains('paused')){$(IDS.pause).click();}}
+/* UX-1(2026-10-29):「已暫停」膠囊可點、點一下繼續。走和手動按「繼續」同一條路徑(點暫停鈕),按鈕字、聲音、計時一併處理;文字統一 */
+(function(){var pl=document.getElementById('pausePill');if(!pl){return;}pl.textContent='已暫停・點一下繼續';pl.setAttribute('role','button');pl.setAttribute('tabindex','0');pl.setAttribute('aria-label','繼續');
+  function go(){if(document.body.classList.contains('paused')){$(IDS.pause).click();}}
+  pl.addEventListener('click',go);pl.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();go();}});})();
+function runScript(sc,keep){if(tabBefore===undefined){tabBefore=curTabId();}unfreeze();$('qzRun').textContent='執行中…';var mine=tok;   /* 回呼只在「還是同一輪」時才寫字/凍結:動畫被停掉(換題、離開、再做一次、示範連點)後 __tsRun 才非同步回傳 false,舊回呼不可蓋掉新狀態 */
+  return window.__tsRun(sc).then(function(ok){if(mine!==tok){return ok;}$('qzRun').textContent=ok?(keep?'':'示範結束,畫面已暫停(按「繼續」或「全部重設」)'):'已停止';if(ok&&!keep){freezeEnd();}return ok;});}
+function stagesOf(q){
+  if(q.stages){return q.stages;}
+  return [{cap:'故障電路的現象(畫面會停在故障狀態)',run:q.demo+';SPACE',fault:true,hold:800},
+          {cap:'看虛線框:故障點在這裡(畫面已暫停,按「繼續」可讓電路接著動作)',marks:[q.mark],fault:true,hold:3500},
+          {cap:'排除故障後的正常動作(對照)',run:q.demo,fault:false,hold:1500}];
+}
+async function playStages(q,my){
+  var st=stagesOf(q);
+  for(var i=0;i<st.length;i++){
+    if(my!==tok){return;}
+    var s=st[i];setCap('解答動畫 '+(i+1)+'/'+st.length+':'+s.cap);setMarks(s.marks);
+    if(q.t==='故障'){setFault(s.fault?faultOf(q):null);}
+    if(s.flow){setFlow(true);}
+    if(s.run){var ok=await runScript(s.run,true);if(!ok||my!==tok){return;}}
+    await wait(s.hold||1200,my);
+  }
+  if(my===tok){freezeEnd();$('qzRun').textContent='';setCap('解答動畫結束(畫面已暫停,按「繼續」可讓電路接著動作)。');}
+}
+var selfTab=false,tabBefore;
+function curTabId(){var r=null;(TABS||[]).forEach(function(id){var b=$(id);if(!r&&b&&b.getAttribute('aria-pressed')==='true'){r=id;}});return r;}
+function restoreTab(){var id=tabBefore;tabBefore=undefined;if(!id){return;}var b=$(id);if(b&&b.getAttribute('aria-pressed')!=='true'){selfTab=true;b.click();selfTab=false;}}
+function gotoTab(q){if(!q.tab){return;}var b=$(q.tab);if(b&&b.getAttribute('aria-pressed')!=='true'){selfTab=true;b.click();selfTab=false;}}
+function leave(){tok++;eye=-1;hoverI=-1;clearFocus();setMarks(null);if(voltOn){setVolt(false);}$('qzRun').textContent='';$('qzRead').textContent='';setCap('');setFault(null);restoreTab();}
+function methText(q){
+  if(q.t==='原理'){return '題型:動作原理。可按「示範動作」看電路怎麼動。';}
+  var m=q.meth,n=' 注意:圖上接點變紅,只代表線圈已通電、接點被帶動,不保證接觸良好。';
+  if(m.length>1){return '題型:故障判別。可用方式:看現象或量電壓皆可。'+n;}
+  return (m[0]==='volt'?'題型:故障判別。可用方式:量電壓(只看現象無法確定是哪一個)。':'題型:故障判別。可用方式:看現象(此題不必量電壓)。')+n;
+}
+function score(){
+  /* W8:已公布題數用 shown 計;答對只計 pick===ans;公布但沒作答的另外註明 */
+  var n=0,ok=0,no=0;res.forEach(function(r,i){if(r.shown){n++;if(r.pick===null){no++;}else if(r.pick===Q[i].ans){ok++;}}});
+  $('qzScore').textContent='已公布 '+n+'/'+Q.length+' 題,答對 '+ok+' 題'+(no?'(未作答 '+no+' 題)':'');
+}
+function render(){
+  var q=Q[cur],r=res[cur];
+  $('qzTag').textContent='第 '+(cur+1)+'/'+Q.length+' 題 · '+(q.t==='故障'?'故障判別':'動作原理');
+  $('qzStem').textContent=q.stem;$('qzMeth').textContent=methText(q);
+  $('qzLook').textContent=q.t==='故障'?'▶ 看電路現象':'▶ 示範動作';
+  $('qzVolt').hidden=!(q.t==='故障'&&q.meth.indexOf('volt')>=0);
+  $('qzHint').hidden=!q.hint||r.shown;$('qzHint').setAttribute('aria-pressed',hintOn[cur]?'true':'false');
+  var hx=$('qzHintTx');hx.hidden=!(q.hint&&hintOn[cur]&&!r.shown);hx.textContent='提示:'+(q.hint||'');
+  var o=$('qzOpts');o.innerHTML='';
+  q.opts.forEach(function(op,i){
+    var row=document.createElement('div');row.className='qzRow';
+    var b=document.createElement('button');b.type='button';b.className='qzOpt';b.setAttribute('role','radio');
+    b.setAttribute('aria-checked',r.pick===i?'true':'false');
+    b.innerHTML='<b></b><span></span>';b.querySelector('b').textContent=LET[i];b.querySelector('span').textContent=op.t;
+    if(r.shown){b.setAttribute('aria-disabled','true');if(i===q.ans){b.classList.add('right');}else if(i===r.pick){b.classList.add('wrong');}}
+    b.addEventListener('click',function(){if(res[cur].shown){return;}res[cur].pick=i;render();});
+    row.appendChild(b);
+    if(op.z){
+      var e=document.createElement('button');e.type='button';e.className='qzEye';e.textContent='◎';
+      e.setAttribute('aria-pressed',eye===i?'true':'false');e.setAttribute('aria-label','在圖上標出選項 '+LET[i]+' 的元件');e.title='在圖上標出這個選項的元件(其他元件淡化)';
+      e.addEventListener('click',function(){hoverI=-1;eye=(eye===i)?-1:i;Array.prototype.forEach.call($('qzOpts').querySelectorAll('.qzEye'),function(x,k){x.setAttribute('aria-pressed',(eye===k)?'true':'false');});applyFocus();if(eye>=0){ensureFig();}});
+      row.appendChild(e);
+      row.addEventListener('pointerenter',function(ev){if(ev.pointerType==='mouse'){hoverI=i;applyFocus();}});
+      row.addEventListener('pointerleave',function(ev){if(ev.pointerType==='mouse'){hoverI=-1;applyFocus();}});
+      row.addEventListener('focusin',function(ev){if(ev.target.matches(':focus-visible')){hoverI=i;applyFocus();}});
+      row.addEventListener('focusout',function(){hoverI=-1;applyFocus();});
+    }
+    o.appendChild(row);
+  });
+  var w=$('qzWhy');w.hidden=!r.shown;w.innerHTML='';
+  if(r.shown){
+    var p0=document.createElement('p');p0.innerHTML='<b></b>';
+    p0.firstChild.textContent=r.pick===null?'正確答案:'+LET[q.ans]:(r.pick===q.ans?'答對了!正確答案:'+LET[q.ans]:'答錯了。你選 '+LET[r.pick]+',正確答案:'+LET[q.ans]);
+    w.appendChild(p0);q.why.forEach(function(s){var p=document.createElement('p');p.textContent=s;w.appendChild(p);});
+  }
+  $('qzReveal').hidden=r.shown;$('qzReplay').hidden=!r.shown;$('qzAgain').hidden=!r.shown;setConfirm(false);   /* 換題或重新 render 一律收起確認列並解鎖「再做一次」 */
+  $('qzPrev').disabled=cur===0;$('qzNext').disabled=cur===Q.length-1;
+  Array.prototype.forEach.call($('qzDots').children,function(b,i){
+    var rr=res[i];b.className=(i===cur?'c ':'')+(rr.shown&&rr.pick!==null?(rr.pick===Q[i].ans?'ok':'no'):'');
+  });
+  score();
+}
+function show(i){
+  tok++;cur=i;eye=-1;hoverI=-1;clearFocus();setMarks(null);if(voltOn){setVolt(false);}setCap('');$('qzRun').textContent='';
+  window.__tsStop();gotoTab(Q[i]);$(IDS.reset).click();setFlow(false);setFault(res[i].shown?null:faultOf(Q[i]));render();   /* W3:已公布的題目回來一律顯示正常電路,不注入故障;要再看故障按「看電路現象」或「再看一次解答動畫」 */
+}
+$('qzLook').addEventListener('click',function(){
+  var q=Q[cur];tok++;eye=-1;clearFocus();render();setMarks(null);setCap('');setFault(faultOf(q));toFig();runScript(q.demo);
+});
+$('qzVolt').addEventListener('click',function(){setVolt(!voltOn);});
+$('qzHint').addEventListener('click',function(){hintOn[cur]=!hintOn[cur];render();});
+$('qzReveal').addEventListener('click',function(){
+  var r=res[cur];if(r.shown){return;}
+  r.shown=true;eye=-1;hoverI=-1;clearFocus();render();tok++;playStages(Q[cur],tok);
+});
+$('qzReplay').addEventListener('click',function(){tok++;playStages(Q[cur],tok);});
+/* ---- 再做一次(W4):不洗牌,公布後才出現;先在題目卡內確認,確定才清除全部作答 ---- */
+function cardIntoView(){
+  var r=card.getBoundingClientRect(),f=svg.closest('.qz-fig'),top=(innerWidth<960&&f&&getComputedStyle(f).position==='sticky')?f.getBoundingClientRect().bottom:0;
+  if(r.top<top+4||r.bottom>innerHeight){window.scrollTo({top:Math.max(0,window.pageYOffset+r.top-top-8),behavior:'auto'});}
+}
+function setConfirm(open){$('qzConfirm').hidden=!open;$('qzAgain').disabled=open;}   /* 確認列開著時鎖住「↻ 再做一次」(先解鎖才能把焦點還給它) */
+function closeConfirm(back){setConfirm(false);if(back){$('qzAgain').focus();}}
+function restart(){
+  leave();window.__tsStop();                       /* leave():tok++、清標示、關量電壓與讀數、排除故障、還原分頁 */
+  res.forEach(function(r){r.pick=null;r.shown=false;});hintOn.length=0;
+  show(0);cardIntoView();                          /* show(0) 會重設電路並 render()(題號鈕顏色、計分、收起確認列) */
+  var st=$('qzStem');st.setAttribute('tabindex','-1');st.focus({preventScroll:true});   /* 焦點放題幹(讀屏會唸新題目);不放第一個選項,免得觸發「聚焦淡化」 */
+}
+$('qzAgain').addEventListener('click',function(){setConfirm(true);$('qzNo').focus({preventScroll:true});});
+$('qzNo').addEventListener('click',function(){closeConfirm(true);});
+$('qzYes').addEventListener('click',restart);
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!$('qzConfirm').hidden){e.preventDefault();closeConfirm(true);}});
+$('qzPrev').addEventListener('click',function(){if(cur>0){show(cur-1);}});
+$('qzNext').addEventListener('click',function(){if(cur<Q.length-1){show(cur+1);}});
+Q.forEach(function(q,i){var b=document.createElement('button');b.type='button';b.textContent=i+1;b.setAttribute('aria-label','第 '+(i+1)+' 題');b.addEventListener('click',function(){show(i);});$('qzDots').appendChild(b);});
+
+/* ---- 展開、收合與離開題目 ---- */
+var card=$('qzCard');
+function out(){if(active||voltOn){leave();render();}}
+(TABS||[]).forEach(function(id){var b=$(id);if(b){b.addEventListener('click',function(ev){if(!selfTab&&ev.isTrusted){tabBefore=undefined;out();}},true);}});
+$('tsCard').addEventListener('click',out,true);
+document.addEventListener('keydown',function(e){
+  var t=e.target&&e.target.tagName;if(t==='INPUT'||t==='SELECT'||t==='BUTTON'){return;}
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){out();}
+},true);
+render();
+/* ---- 版面:頂端「測試步驟｜選擇題」切換。選擇題模式 = 左題右圖(右欄:操作列、控制電路、狀態、主電路、圖例) ---- */
+var viewEl=null,viewMEl=null,zbMEl=null,svg2=null,zoomM=1,qzmode=false,pillPh=null,zoom=1,leftEl=null,qzObs=[],layoutEl=null,rightEl=null,movedNodes=[],hiddenBox=[];
+function figHeight(){return (typeof FIGH!=='undefined')?FIGH:null;}
+function pageCards(){var main=document.querySelector('main')||document.body;
+  var cs=Array.prototype.filter.call(main.querySelectorAll('.card'),function(c){return !c.parentElement.closest('.card')&&c.id!=='tsCard'&&c.id!=='qzCard';});
+  var g=main.querySelector(':scope > [role="group"][aria-label="選擇電路"]');if(g){g.classList.add('qz-tabs');cs.push(g);}return cs;}
+function rankOf(c){
+  if(c.classList.contains('qz-tabs')){return -1;}
+  if(c.contains($(IDS.reset))){return 0;}
+  if(c.contains(svg)){return 1;}
+  if(/\b(status|meas)\b/.test(c.className)){return 2;}
+  if(c.querySelector('#fig2')){return 4;}
+  if(/\blegend\b/.test(c.className)){return 5;}
+  return 3;}
+/* 窄螢幕的圖寬不再跟著 innerHeight 跑(手機網址列/工具列收合時 innerHeight 會變,圖卡就會縮窄又放大):
+   直放用大視窗高(100vh,穩定),橫放用小視窗高(100svh,工具列顯示時也一屏放得下) */
+function vhU(u){if(u==='svh'&&!(window.CSS&&CSS.supports&&CSS.supports('height','100svh'))){return innerHeight;}var d=document.createElement('div');d.style.cssText='position:fixed;left:-9px;top:0;width:1px;visibility:hidden;pointer-events:none;height:100'+u;document.body.appendChild(d);var h=d.offsetHeight;document.body.removeChild(d);return h||innerHeight;}
+function fitCtl(){
+  if(!qzmode||!rightEl){return;}
+  var fc=svg.closest('.qz-fig'),vb=svg.viewBox&&svg.viewBox.baseVal;if(!fc||!vb||!vb.width){return;}
+  /* W5:縮放基準用「版面可用寬」,不用卡片自己的寬(卡片會被圖撐寬,形成回饋)。窄螢幕 #qzRight 是 display:contents,改量 #qzLayout */
+  var cs=getComputedStyle(fc),host=(getComputedStyle(rightEl).display==='contents')?layoutEl:rightEl,
+      cw=Math.max(100,host.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-parseFloat(cs.borderLeftWidth)-parseFloat(cs.borderRightWidth)-parseFloat(cs.marginLeft)-parseFloat(cs.marginRight)),base=cw;
+  if(figHeight()!=='none'){
+    var ex=fc.offsetHeight-(viewEl?viewEl.offsetHeight:svg.getBoundingClientRect().height),avail;   /* 圖卡除了圖以外的高度(縮放列、內距、邊框) */
+    if(innerWidth>=960){var h=0,k=rightEl.firstElementChild;while(k&&k!==fc){h+=k.getBoundingClientRect().height+12;k=k.nextElementSibling;}avail=innerHeight-16-h-ex-2;}
+    else if(innerHeight<=520&&innerWidth>innerHeight){avail=vhU('svh')-ex-16;}   /* 手機橫放:圖卡不固定、不裁切,一屏放得下 */
+    else{avail=(innerWidth<600?0.5:0.46)*Math.max(vhU('vh'),innerHeight)-ex-2;}
+    base=Math.min(cw,Math.max(150,avail)*vb.width/vb.height);
+  }
+  var w=Math.round(base*zoom);
+  svg.style.width=w+'px';svg.style.maxHeight='none';svg.style.height='auto';
+  svg.style.marginLeft=svg.style.marginRight=(w<=cw?'auto':'0');
+  /* 圖放在卡內的捲動區 .qzView:放大後在區內平移,圖卡本身不捲動,右上角收合鈕才不會跟著跑。高度:縮小時跟著縮,放大時維持預設大小的高度 */
+  if(viewEl){viewEl.style.height=Math.ceil(Math.min(w,base)*vb.height/vb.width)+'px';}
+  var m=$('qzZm'),pl=$('qzZp'),z0=$('qzZ0');
+  if(m){m.disabled=zoom<=0.5+1e-6;pl.disabled=zoom>=2-1e-6;
+    z0.textContent=Math.abs(zoom-1)<1e-6?'預設':Math.round(zoom*100)+'%';z0.setAttribute('aria-label',Math.abs(zoom-1)<1e-6?'恢復預設大小':'恢復預設大小(目前 '+Math.round(zoom*100)+'%)');}   /* 2026-10-30:放大後只顯示百分比(「預設 130%」在手機上太寬,會擠壓旁邊的膠囊);100% 時顯示「預設」 */
+}
+/* 主電路(#fig2,2～8 號)有自己的縮放列與捲動區,縮放值 zoomM 與控制電路的 zoom 各自獨立。
+   縮放基準=原始樣式下圖實際畫出的寬度(先清掉行內樣式再量,所以 8 號 #fig2 的 max-width:440px、62vh 高度上限都照原樣算進去) */
+function fitMain(){
+  if(!qzmode||!viewMEl||!svg2){return;}
+  var vb=svg2.viewBox&&svg2.viewBox.baseVal;if(!vb||!vb.width){return;}
+  var cw=viewMEl.clientWidth;if(cw<=0){return;}   /* 卡片收合時量不到,展開後 ResizeObserver 會再呼叫 */
+  var st=svg2.style;st.width='';st.height='';st.maxHeight='';st.maxWidth='';st.marginLeft='';st.marginRight='';st.marginBottom='';
+  var mb=getComputedStyle(svg2).marginBottom;   /* 2、3、8 號原檔的 #fig2 有 margin-bottom(6～10px):留在捲動框裡會變成多餘的垂直捲動,改移到捲動框外層,間距不變 */
+  var r=svg2.getBoundingClientRect(),base=Math.min(r.width,r.height*vb.width/vb.height);if(!(base>0)){return;}
+  var w=Math.round(base*zoomM);
+  st.width=w+'px';st.height='auto';st.maxHeight='none';st.maxWidth='none';
+  st.marginLeft=st.marginRight=(w<=cw?'auto':'0');st.marginBottom='0px';viewMEl.style.marginBottom=mb;
+  viewMEl.style.height=Math.ceil(Math.min(w,base)*vb.height/vb.width)+'px';
+  var m=$('qzMZm'),pl=$('qzMZp'),z0=$('qzMZ0');
+  if(m){m.disabled=zoomM<=0.5+1e-6;pl.disabled=zoomM>=2-1e-6;
+    z0.textContent=Math.abs(zoomM-1)<1e-6?'預設':Math.round(zoomM*100)+'%';z0.setAttribute('aria-label',Math.abs(zoomM-1)<1e-6?'恢復主電路預設大小':'恢復主電路預設大小(目前 '+Math.round(zoomM*100)+'%)');}
+}
+function fitFig(){fitCtl();fitMain();}
+function setZoom(z){zoom=Math.min(2,Math.max(0.5,Math.round(z*10)/10));fitFig();}
+function setZoomM(z){zoomM=Math.min(2,Math.max(0.5,Math.round(z*10)/10));fitMain();}
+window.addEventListener('resize',fitFig);
+function enterQz(){
+  if(qzmode){return;}
+  qzmode=true;document.body.classList.add('qzmode');
+  window.__tsStop();
+  var nodes=pageCards().map(function(c,i){return {c:c,i:i};}).sort(function(a,b){return rankOf(a.c)-rankOf(b.c)||a.i-b.i;}).map(function(x){return x.c;});
+  layoutEl=document.createElement('div');layoutEl.id='qzLayout';
+  rightEl=document.createElement('div');rightEl.id='qzRight';
+  leftEl=document.createElement('div');leftEl.id='qzLeft';
+  movedNodes=[];hiddenBox=[];
+  var cph=document.createComment('qz');card.parentNode.insertBefore(cph,card);card.parentNode.insertBefore(layoutEl,cph);
+  movedNodes.push({n:card,ph:cph});
+  nodes.forEach(function(n){var ph=document.createComment('qz');n.parentNode.insertBefore(ph,n);movedNodes.push({n:n,ph:ph});
+    var a=n.parentElement;while(a&&a.tagName!=='MAIN'&&hiddenBox.indexOf(a)<0){hiddenBox.push(a);a=a.parentElement;}});
+  card.classList.remove('collapsed');
+  leftEl.appendChild(card);layoutEl.appendChild(leftEl);layoutEl.appendChild(rightEl);
+  nodes.forEach(function(n){
+    if(rankOf(n)===0){n.classList.add('qz-ctrl');}
+    if(rankOf(n)===1){n.classList.add('qz-fig');}
+    (rankOf(n)===0?leftEl:rightEl).appendChild(n);});
+  /* 搬走卡片後變空的容器(.stage、aside 等)隱藏;還有別的內容的不動 */
+  hiddenBox.sort(function(a,b){return b.contains(a)?-1:a.contains(b)?1:0;}).forEach(function(b){
+    var rest=Array.prototype.filter.call(b.children,function(k){return !k.classList.contains('qz-hide')&&k.tagName!=='SCRIPT'&&k.tagName!=='STYLE';});
+    if(!rest.length){b.classList.add('qz-hide');}});
+  var fh=figHeight();if(fh){layoutEl.style.setProperty('--qzFigH',fh);if(fh==='none'){layoutEl.classList.add('figscroll');}}
+  $('qzModeSteps').setAttribute('aria-pressed','false');$('qzModeQuiz').setAttribute('aria-pressed','true');
+  show(cur);fitFig();
+  var fcard=svg.closest('.qz-fig');
+  if(fcard&&!viewEl){viewEl=document.createElement('div');viewEl.className='qzView';svg.parentNode.insertBefore(viewEl,svg);viewEl.appendChild(svg);}
+  if(fcard&&!fcard.querySelector('.qzZoom')){var zb=document.createElement('div');zb.className='qzZoom';zb.setAttribute('role','group');zb.setAttribute('aria-label','電路圖大小');
+    zb.innerHTML='<button class="btn" type="button" id="qzZm" aria-label="縮小電路圖">−</button><button class="btn" type="button" id="qzZ0" aria-label="恢復預設大小">預設</button><button class="btn" type="button" id="qzZp" aria-label="放大電路圖">+</button>';
+    fcard.insertBefore(zb,fcard.firstChild);
+    var pill=$('qzPill');if(pill){pillPh=document.createComment('qzpill');pill.parentNode.insertBefore(pillPh,pill);zb.insertBefore(pill,zb.firstChild);}
+    $('qzZm').addEventListener('click',function(){setZoom(zoom-0.1);});$('qzZp').addEventListener('click',function(){setZoom(zoom+0.1);});$('qzZ0').addEventListener('click',function(){setZoom(1);});}
+  svg2=$('fig2');
+  if(svg2&&!viewMEl&&svg2.parentNode&&svg2.parentNode.classList.contains('card')){
+    var mcard=svg2.parentNode;
+    viewMEl=document.createElement('div');viewMEl.className='qzViewMain';mcard.insertBefore(viewMEl,svg2);viewMEl.appendChild(svg2);   /* 主電路卡本身不設 overflow(▼ 是相對卡片定位);平移捲的是內層捲動框 */
+    zbMEl=document.createElement('div');zbMEl.className='qzZoomMain';zbMEl.setAttribute('role','group');zbMEl.setAttribute('aria-label','主電路大小');
+    zbMEl.innerHTML='<button class="btn" type="button" id="qzMZm" aria-label="縮小主電路">−</button><button class="btn" type="button" id="qzMZ0" aria-label="恢復主電路預設大小">預設</button><button class="btn" type="button" id="qzMZp" aria-label="放大主電路">+</button>';
+    mcard.insertBefore(zbMEl,viewMEl);   /* 在主電路圖正上方;4 號卡內有分頁鈕列,縮放列自然落在分頁鈕下面 */
+    $('qzMZm').addEventListener('click',function(){setZoomM(zoomM-0.1);});$('qzMZp').addEventListener('click',function(){setZoomM(zoomM+0.1);});$('qzMZ0').addEventListener('click',function(){setZoomM(1);});}
+  else{svg2=null;}
+  qzObs=[];
+  if(window.ResizeObserver){var ro=new ResizeObserver(fitFig);Array.prototype.forEach.call(rightEl.children,function(k){if(!k.classList.contains('qz-fig')){ro.observe(k);}});if(fcard){ro.observe(fcard);}ro.observe(layoutEl);qzObs.push(ro);}
+  if(window.MutationObserver){var mo=new MutationObserver(fitFig);mo.observe(svg,{attributes:true,attributeFilter:['viewBox']});if(svg2){mo.observe(svg2,{attributes:true,attributeFilter:['viewBox']});}qzObs.push(mo);}
+  fitFig();
+  window.scrollTo({top:Math.max(0,layoutEl.getBoundingClientRect().top+window.pageYOffset-8),behavior:'auto'});
+}
+function leaveQz(){
+  if(!qzmode){return;}
+  leave();
+  if(viewEl){if(viewEl.parentNode){viewEl.parentNode.insertBefore(svg,viewEl);viewEl.parentNode.removeChild(viewEl);}viewEl=null;}
+  if(viewMEl){if(viewMEl.parentNode&&svg2){viewMEl.parentNode.insertBefore(svg2,viewMEl);viewMEl.parentNode.removeChild(viewMEl);}viewMEl=null;}
+  if(zbMEl&&zbMEl.parentNode){zbMEl.parentNode.removeChild(zbMEl);}zbMEl=null;
+  if(svg2){['width','maxHeight','maxWidth','height','marginLeft','marginRight','marginBottom'].forEach(function(k){svg2.style[k]='';});svg2=null;}
+  movedNodes.forEach(function(m){m.ph.parentNode.replaceChild(m.n,m.ph);m.n.classList.remove('qz-ctrl','qz-fig','qz-tabs');});
+  hiddenBox.forEach(function(b){b.classList.remove('qz-hide');});
+  qzObs.forEach(function(o){o.disconnect();});qzObs=[];
+  if(pillPh&&pillPh.parentNode){var pl0=$('qzPill');if(pl0){pillPh.parentNode.replaceChild(pl0,pillPh);}pillPh=null;}
+  var zb0=document.querySelector('.qzZoom');if(zb0&&zb0.parentNode){zb0.parentNode.removeChild(zb0);}
+  ['width','maxHeight','height','marginLeft','marginRight'].forEach(function(k){svg.style[k]='';});
+  if(layoutEl&&layoutEl.parentNode){layoutEl.parentNode.removeChild(layoutEl);}
+  card.classList.add('collapsed');layoutEl=null;rightEl=null;leftEl=null;movedNodes=[];hiddenBox=[];
+  qzmode=false;document.body.classList.remove('qzmode');
+  $('qzModeSteps').setAttribute('aria-pressed','true');$('qzModeQuiz').setAttribute('aria-pressed','false');
+}
+(function(){
+  var bar0=document.createElement('div');bar0.id='qzModeBar';bar0.setAttribute('role','group');bar0.setAttribute('aria-label','功能切換');
+  bar0.innerHTML='<button class="btn" id="qzModeSteps" type="button" aria-pressed="true">測試步驟</button><button class="btn" id="qzModeQuiz" type="button" aria-pressed="false">選擇題</button>';
+  var sub=document.querySelector('main .sub'),main=document.querySelector('main')||document.body;
+  if(sub){sub.parentNode.insertBefore(bar0,sub.nextSibling);}else{main.insertBefore(bar0,main.children[1]||null);}
+  $('qzModeSteps').addEventListener('click',leaveQz);$('qzModeQuiz').addEventListener('click',enterQz);
+})();
+window.__qz={faulted:function(){return !!active;},enter:enterQz,leave:leaveQz,Q:Q,PTS:PTS,ZONE:ZONE,hits:hits,setFault:setFault,faultOf:faultOf,show:show,measure:function(n){var p=(Q[cur].pts||PTS).filter(function(x){return x[0]===n;})[0];return netOf(S.solve())[p[1]]?220:0;}};
+})();
+</script>
+<script id="thJs">/* 淺色／深色切換:預設跟著系統,按鈕切換;不使用瀏覽器儲存,重新整理回到系統設定 */
+(function(){'use strict';
+var bar=document.getElementById('qzModeBar');if(!bar){return;}
+var mq=matchMedia('(prefers-color-scheme: dark)'),dark=null,list=[],seen=new WeakSet();
+function walk(rs){for(var i=0;i<rs.length;i++){var r=rs[i];if(r.media&&r.cssRules&&!seen.has(r)&&/prefers-color-scheme/.test(r.media.mediaText)){seen.add(r);list.push([r,r.media.mediaText]);}if(r.cssRules){walk(r.cssRules);}}}
+var b=document.createElement('button');b.type='button';b.id='btnTheme';b.className=document.getElementById('qzModeSteps').className;b.style.marginLeft='auto';bar.appendChild(b);
+function isDark(){return dark===null?mq.matches:dark;}
+function label(){b.textContent=isDark()?'☀ 淺色':'☾ 深色';}
+b.addEventListener('click',function(){dark=!isDark();
+  Array.prototype.forEach.call(document.styleSheets,function(s){try{walk(s.cssRules);}catch(e){}});
+  list.forEach(function(a){a[0].media.mediaText=a[1].replace(/\(prefers-color-scheme:\s*(dark|light)\)/g,function(x,w){return (w==='dark')===dark?'(min-width: 0px)':'(max-width: 0px)';});});
+  document.documentElement.style.colorScheme=dark?'dark':'light';label();});
+mq.addEventListener('change',label);label();
+})();
+</script>
+<script id="stJs">
+/* 測試步驟模式的左右兩欄版面(試做)。把原本的卡片「搬進」版面,離開(切到選擇題)時搬回原位;
+   控制電路與主電路各有「－ 預設 ＋」;放大後在圖上空白處拖曳平移(不用捲軸)。 */
+(function(){'use strict';
+var $=function(i){return document.getElementById(i);};
+var main=document.querySelector('main');if(!main||!$('fig')){return;}
+var svg=$('fig'),on=false,lay=null,moved=[],hid=[],views=[],obs=[],lastList=null;
+var NOPAN='.pb,.olhit,.wh,.th,.sel,.cosg,button,input,select,textarea,a,label,[role="button"],[tabindex]';
+function figH(){return (typeof window.__FIGH!=='undefined')?window.__FIGH:null;}   /* 'none' = 高圖不縮到視窗高度(10 號;qzJs 的 data_extra/10.js 設定) */
+function mk(tag,id,cls){var e=document.createElement(tag);if(id){e.id=id;}if(cls){e.className=cls;}return e;}
+function cardsOf(){return Array.prototype.filter.call(main.querySelectorAll('.card'),function(c){return !c.parentElement.closest('.card')&&c.id!=='tsCard'&&c.id!=='qzCard';});}
+function rank(c){
+  if(c.classList.contains('controls')||c.getAttribute('aria-label')==='操作'){return 0;}   /* 10 號的操作區沒有 .controls,用 aria-label */
+  if(c.contains(svg)){return 1;}
+  if(c.querySelector('#fig2')){return 10;}
+  if(/\b(status|meas)\b/.test(c.className)){return 11;}
+  if(/\blegend\b/.test(c.className)){return 13;}
+  return 12;}
+function place(n){var ph=document.createComment('st');n.parentNode.insertBefore(ph,n);moved.push({n:n,ph:ph});
+  var a=n.parentElement;while(a&&a.tagName!=='MAIN'&&hid.indexOf(a)<0){hid.push(a);a=a.parentElement;}}
+function build(){
+  if(on||document.body.classList.contains('qzmode')){return;}
+  var ts=$('tsCard');if(!ts){return;}
+  on=true;document.body.classList.add('stlay');moved=[];hid=[];views=[];
+  var tabs=main.querySelector(':scope > [role="group"][aria-label="選擇電路"]');
+  var cs=cardsOf().map(function(c,i){return {c:c,i:i};}).sort(function(a,b){return rank(a.c)-rank(b.c)||a.i-b.i;}).map(function(x){return x.c;});
+  lay=mk('div','stLayout');if(figH()==='none'){lay.classList.add('figscroll');}var L=mk('div','stLeft'),R=mk('div','stRight'),Low=mk('div','stLow');
+  var cph=document.createComment('st');ts.parentNode.insertBefore(cph,ts);ts.parentNode.insertBefore(lay,cph);moved.push({n:ts,ph:cph});
+  if(tabs){place(tabs);tabs.classList.add('st-tabs');}
+  cs.forEach(place);
+  L.appendChild(ts);lay.appendChild(L);lay.appendChild(R);
+  if(tabs){R.appendChild(tabs);}
+  cs.forEach(function(c){var r=rank(c);
+    if(r===0){c.classList.add('st-ctrl');L.appendChild(c);}
+    else if(r===1){c.classList.add('st-fig','st-card');R.appendChild(c);addView(c,svg,'fig');}
+    else{c.classList.add(r===10?'st-main':'st-rest');if(r===10){c.classList.add('st-card');}Low.appendChild(c);if(r===10){addView(c,c.querySelector('#fig2'),'main');}}});
+  if(Low.children.length){R.appendChild(Low);}
+  hid.sort(function(a,b){return b.contains(a)?-1:a.contains(b)?1:0;}).forEach(function(b){
+    var rest=Array.prototype.filter.call(b.children,function(k){return !k.classList.contains('st-hide')&&k.tagName!=='SCRIPT'&&k.tagName!=='STYLE';});
+    if(!rest.length){b.classList.add('st-hide');}});
+  if(window.ResizeObserver){var ro=new ResizeObserver(sched);ro.observe(lay);ro.observe(R);obs.push(ro);}
+  if(window.MutationObserver){var mo=new MutationObserver(sched);views.forEach(function(v){mo.observe(v.svg,{attributes:true,attributeFilter:['viewBox']});});obs.push(mo);}
+  fit();fixTs();
+}
+function dissolve(){
+  if(!on){return;}
+  views.forEach(function(v){v.view.parentNode.insertBefore(v.svg,v.view);v.view.parentNode.removeChild(v.view);v.bar.parentNode.removeChild(v.bar);
+    ['width','maxHeight','maxWidth','height','marginLeft','marginRight'].forEach(function(k){v.svg.style[k]='';});v.card.classList.remove('st-card');});
+  moved.forEach(function(m){m.ph.parentNode.replaceChild(m.n,m.ph);m.n.classList.remove('st-ctrl','st-fig','st-main','st-rest','st-tabs','st-card');});
+  hid.forEach(function(b){b.classList.remove('st-hide');});
+  obs.forEach(function(o){o.disconnect();});obs=[];
+  if(lay&&lay.parentNode){lay.parentNode.removeChild(lay);}
+  var tm=document.querySelector('#tsCard .tsMain');if(tm){tm.style.minHeight='';}
+  lay=null;moved=[];hid=[];views=[];on=false;document.body.classList.remove('stlay');
+}
+/* ---- 縮放列與平移 ---- */
+function addView(card,sv,kind){
+  var h2=card.querySelector(':scope > h2'),title=h2?h2.textContent.replace(/【.*?】/g,'').trim():'';
+  var bar=mk('div',null,'stZoom');bar.setAttribute('role','group');bar.setAttribute('aria-label',title+'大小');
+  bar.innerHTML='<span class="stT"></span><span class="stHint" hidden>拖曳空白處平移</span><button class="btn stZm" type="button" aria-label="縮小">−</button><button class="btn stZ0" type="button" aria-label="恢復預設大小">預設</button><button class="btn stZp" type="button" aria-label="放大">+</button>';
+  bar.querySelector('.stT').textContent=title;
+  var view=mk('div',null,'stView');
+  sv.parentNode.insertBefore(view,sv);view.appendChild(sv);
+  card.insertBefore(bar,view);
+  var v={card:card,view:view,svg:sv,bar:bar,kind:kind,z:1,hint:bar.querySelector('.stHint'),m:bar.querySelector('.stZm'),d:bar.querySelector('.stZ0'),p:bar.querySelector('.stZp')};
+  v.m.addEventListener('click',function(){setZ(v,v.z-0.1);});v.p.addEventListener('click',function(){setZ(v,v.z+0.1);});v.d.addEventListener('click',function(){setZ(v,1,true);});
+  pan(v);views.push(v);
+}
+function vhU(u){if(u==='svh'&&!(window.CSS&&CSS.supports&&CSS.supports('height','100svh'))){return innerHeight;}var d=document.createElement('div');d.style.cssText='position:fixed;left:-9px;top:0;width:1px;visibility:hidden;pointer-events:none;height:100'+u;document.body.appendChild(d);var h=d.offsetHeight;document.body.removeChild(d);return h||innerHeight;}
+function fit(){
+  if(!on){return;}
+  var desk=innerWidth>=960;
+  views.forEach(function(v){
+    var vb=v.svg.viewBox&&v.svg.viewBox.baseVal;if(!vb||!vb.width){return;}
+    var cw=Math.max(100,v.view.clientWidth),base=cw;
+    if(v.kind==='fig'&&figH()!=='none'){
+      var chrome=v.card.offsetHeight-v.view.offsetHeight,avail;
+      if(desk){avail=innerHeight-(v.card.getBoundingClientRect().top+window.pageYOffset)-chrome-12;}
+      else if(innerHeight<=520&&innerWidth>innerHeight){avail=vhU('svh')-chrome-16;}
+      else{avail=(innerWidth<600?0.5:0.46)*Math.max(vhU('vh'),innerHeight)-chrome-2;}
+      base=Math.min(cw,Math.max(150,avail)*vb.width/vb.height);
+    }
+    var w=Math.round(base*v.z);
+    v.svg.style.width=w+'px';v.svg.style.height='auto';v.svg.style.maxHeight='none';v.svg.style.maxWidth='none';   /* 8 號的 #fig2 原檔有 max-width:440px,不解除就放大不了 */
+    v.svg.style.marginLeft=v.svg.style.marginRight=(w<=cw?'auto':'0');
+    v.view.style.height=Math.ceil(base*vb.height/vb.width)+'px';
+    v.m.disabled=v.z<=0.5+1e-6;v.p.disabled=v.z>=2-1e-6;
+    v.d.innerHTML=Math.abs(v.z-1)<1e-6?'預設':'預設 <small>'+Math.round(v.z*100)+'%</small>';
+    v.hint.hidden=!(v.z>1+1e-6);
+    v.view.classList.toggle('canpan',v.z>1+1e-6);
+  });
+}
+var pend=0;function sched(){if(pend){return;}pend=requestAnimationFrame(function(){pend=0;fit();});}
+function setZ(v,z,reset){
+  z=Math.min(2,Math.max(0.5,Math.round(z*10)/10));
+  var w=v.view,fx=(w.scrollLeft+w.clientWidth/2)/Math.max(1,w.scrollWidth),fy=(w.scrollTop+w.clientHeight/2)/Math.max(1,w.scrollHeight);
+  v.z=z;fit();
+  if(reset||z===1){w.scrollLeft=0;w.scrollTop=0;}
+  else{w.scrollLeft=fx*w.scrollWidth-w.clientWidth/2;w.scrollTop=fy*w.scrollHeight-w.clientHeight/2;}
+}
+function pan(v){
+  var w=v.view,id=null,sx=0,sy=0,sl=0,stp=0,drag=false,just=false;
+  w.addEventListener('pointerdown',function(e){
+    if(e.pointerType==='touch'||e.button!==0){return;}                /* 觸控用原生手指滑動 */
+    if(w.scrollWidth-w.clientWidth<=2&&w.scrollHeight-w.clientHeight<=2){return;}
+    if(e.target.closest&&e.target.closest(NOPAN)){return;}              /* 只從空白處(不是按鈕、OL、點線高亮的粗線)開始 */
+    id=e.pointerId;sx=e.clientX;sy=e.clientY;sl=w.scrollLeft;stp=w.scrollTop;drag=false;});
+  w.addEventListener('pointermove',function(e){
+    if(id===null||e.pointerId!==id){return;}
+    var dx=e.clientX-sx,dy=e.clientY-sy;
+    if(!drag){if(Math.abs(dx)+Math.abs(dy)<8){return;}drag=true;try{w.setPointerCapture(id);}catch(x){}w.classList.add('panning');}
+    w.scrollLeft=sl-dx;w.scrollTop=stp-dy;e.preventDefault();});
+  function end(e){if(id===null||(e&&e.pointerId!==id)){return;}
+    if(drag){just=true;setTimeout(function(){just=false;},80);try{w.releasePointerCapture(id);}catch(x){}}
+    drag=false;id=null;w.classList.remove('panning');}
+  w.addEventListener('pointerup',end);w.addEventListener('pointercancel',end);
+  w.addEventListener('click',function(e){if(just){e.stopPropagation();e.preventDefault();}},true);   /* 拖曳放開時不要觸發點線高亮 */
+}
+/* ---- 步驟卡高度固定:用目前寬度量「最長的一步」,切換步驟時下面的操作區不跳動 ---- */
+function fixTs(){
+  var tm=document.querySelector('#tsCard .tsMain');if(!on||!tm||!window.__ts){return;}
+  var list=window.__ts.steps();lastList=list;if(!list||!list.length||!tm.clientWidth){return;}
+  tm.style.minHeight='';
+  var c=tm.cloneNode(true);Array.prototype.forEach.call(c.querySelectorAll('[id]'),function(e){e.removeAttribute('id');});
+  c.removeAttribute('id');c.setAttribute('aria-hidden','true');c.style.cssText='position:absolute;visibility:hidden;pointer-events:none;left:-9999px;top:0;width:'+tm.clientWidth+'px';
+  tm.parentNode.appendChild(c);
+  var hd=c.querySelector('.tsHead'),sp=c.querySelectorAll('.tsRow span'),mx=0;
+  list.forEach(function(s,i){hd.innerHTML='<b></b><span></span><em></em>';hd.children[0].textContent='步驟 '+(list.length)+'/'+list.length;hd.children[1].textContent=s[0];hd.children[2].textContent='已停止(改由您手動操作)';
+    sp[0].textContent=s[1];sp[1].textContent=s[2];mx=Math.max(mx,c.offsetHeight);});
+  tm.parentNode.removeChild(c);tm.style.minHeight=mx+'px';
+}
+window.addEventListener('resize',function(){sched();fixTs();});
+window.addEventListener('load',function(){fit();fixTs();});
+setInterval(function(){if(on&&window.__ts&&window.__ts.steps()!==lastList){fixTs();}},500);
+/* ---- 與「選擇題」模式交接:進入選擇題前先拆開(選擇題有自己的版面),回到測試步驟再重建 ---- */
+var bar=$('qzModeBar');
+if(bar){bar.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('button');if(b&&b.id==='qzModeQuiz'){dissolve();}},true);
+  $('qzModeSteps').addEventListener('click',function(){build();});}
+window.__st={on:function(){return on;},fit:fit,views:function(){return views;}};
+build();
+})();
+</script>
+
+</body></html>

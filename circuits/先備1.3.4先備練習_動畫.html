@@ -121,7 +121,7 @@ body.paused .w.hot,body.paused .bz.on .wg{animation-play-state:paused}
 #pzb{margin:0 0 6px;display:inline-block}
 #pzb[hidden]{display:none}
 </style></head><body><main>
-<h1>3.4 先備練習:順序啟閉控制</h1>
+<div class="thHead"><h1>3.4 先備練習:順序啟閉控制</h1><button type="button" class="btn" id="btnTheme"></button></div>
 <div class="tabs" id="tabs" role="tablist" aria-label="四個分頁"></div>
 <section class="card new"><h2>本頁重點</h2><div id="nw"></div></section>
 <div class="grid">
@@ -582,4 +582,20 @@ legend();show(1);
   b.addEventListener('keyup',e=>{if(e.key===' '){e.preventDefault();e.stopPropagation()}});
   h.addEventListener('click',toggle);card.classList.add('collapsible');card.appendChild(b);sync()}
  document.querySelectorAll('.card').forEach(init)})();
-</script></body></html>
+</script><style>.thHead{display:flex;align-items:center;gap:8px}.thHead h1{flex:1;min-width:0}#btnTheme{flex:none;white-space:nowrap}</style>
+<script id="thJs">
+/* 淺色／深色切換(做法同 tools/assets/theme.js):預設跟著系統,按鈕切換;不使用瀏覽器儲存,重新整理回到系統設定 */
+(function(){'use strict';
+var b=document.getElementById('btnTheme');if(!b){return;}
+var mq=matchMedia('(prefers-color-scheme: dark)'),dark=null,list=[],seen=new WeakSet();
+function walk(rs){for(var i=0;i<rs.length;i++){var r=rs[i];if(r.media&&r.cssRules&&!seen.has(r)&&/prefers-color-scheme/.test(r.media.mediaText)){seen.add(r);list.push([r,r.media.mediaText]);}if(r.cssRules){walk(r.cssRules);}}}
+function isDark(){return dark===null?mq.matches:dark;}
+function label(){b.textContent=isDark()?'☀ 淺色':'☾ 深色';}
+b.addEventListener('click',function(){dark=!isDark();
+  Array.prototype.forEach.call(document.styleSheets,function(s){try{walk(s.cssRules);}catch(e){}});
+  list.forEach(function(a){a[0].media.mediaText=a[1].replace(/\(prefers-color-scheme:\s*(dark|light)\)/g,function(x,w){return (w==='dark')===dark?'(min-width: 0px)':'(max-width: 0px)';});});
+  document.documentElement.style.colorScheme=dark?'dark':'light';label();});
+mq.addEventListener('change',label);label();
+})();
+</script>
+</body></html>

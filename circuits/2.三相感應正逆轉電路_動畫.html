@@ -1490,6 +1490,21 @@ function leaveQz(){
 window.__qz={faulted:function(){return !!active;},enter:enterQz,leave:leaveQz,Q:Q,PTS:PTS,ZONE:ZONE,hits:hits,setFault:setFault,faultOf:faultOf,show:show,measure:function(n){var p=(Q[cur].pts||PTS).filter(function(x){return x[0]===n;})[0];return netOf(S.solve())[p[1]]?220:0;}};
 })();
 </script>
+<script id="thJs">/* 淺色／深色切換:預設跟著系統,按鈕切換;不使用瀏覽器儲存,重新整理回到系統設定 */
+(function(){'use strict';
+var bar=document.getElementById('qzModeBar');if(!bar){return;}
+var mq=matchMedia('(prefers-color-scheme: dark)'),dark=null,list=[],seen=new WeakSet();
+function walk(rs){for(var i=0;i<rs.length;i++){var r=rs[i];if(r.media&&r.cssRules&&!seen.has(r)&&/prefers-color-scheme/.test(r.media.mediaText)){seen.add(r);list.push([r,r.media.mediaText]);}if(r.cssRules){walk(r.cssRules);}}}
+var b=document.createElement('button');b.type='button';b.id='btnTheme';b.className=document.getElementById('qzModeSteps').className;b.style.marginLeft='auto';bar.appendChild(b);
+function isDark(){return dark===null?mq.matches:dark;}
+function label(){b.textContent=isDark()?'☀ 淺色':'☾ 深色';}
+b.addEventListener('click',function(){dark=!isDark();
+  Array.prototype.forEach.call(document.styleSheets,function(s){try{walk(s.cssRules);}catch(e){}});
+  list.forEach(function(a){a[0].media.mediaText=a[1].replace(/\(prefers-color-scheme:\s*(dark|light)\)/g,function(x,w){return (w==='dark')===dark?'(min-width: 0px)':'(max-width: 0px)';});});
+  document.documentElement.style.colorScheme=dark?'dark':'light';label();});
+mq.addEventListener('change',label);label();
+})();
+</script>
 <script id="stJs">
 /* 測試步驟模式的左右兩欄版面(試做)。把原本的卡片「搬進」版面,離開(切到選擇題)時搬回原位;
    控制電路與主電路各有「－ 預設 ＋」;放大後在圖上空白處拖曳平移(不用捲軸)。 */
