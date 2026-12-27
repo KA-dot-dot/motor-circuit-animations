@@ -95,6 +95,32 @@ body.paused .w.hot{animation-play-state:paused}
 </style><style id="tsAllCss">
 .tsCtl #tsAll[aria-pressed="true"]{background:var(--accent);color:var(--onaccent);border-color:var(--accent)}
 </style><style id="netCss">:root{--n0:#185d00;--n1:#bb459b;--n2:#2382ba;--n3:#718509;--n4:#87544b;--n5:#2e7065;--n6:#823bae;--n7:#7c60db;--n8:#05441d;--n9:#4134ab;--n10:#670242;--n11:#03527b;--n12:#900538;--n13:#884783;--n14:#4a710a;--n15:#138b90;--n16:#095b46;--n17:#106c8f;--n18:#4d4671;--n19:#64855d;}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--n0:#79d963;--n1:#ff94dd;--n2:#55aee8;--n3:#819808;--n4:#cd958b;--n5:#599a8e;--n6:#c780f7;--n7:#bcb2fd;--n8:#69ba7c;--n9:#9499fd;--n10:#f46eb4;--n11:#78c7fd;--n12:#fe9ead;--n13:#cf88c8;--n14:#7eba27;--n15:#14bbc2;--n16:#1addae;--n17:#1f99c7;--n18:#a39ece;--n19:#a6c99f;}}:root[data-theme="dark"]{--n0:#79d963;--n1:#ff94dd;--n2:#55aee8;--n3:#819808;--n4:#cd958b;--n5:#599a8e;--n6:#c780f7;--n7:#bcb2fd;--n8:#69ba7c;--n9:#9499fd;--n10:#f46eb4;--n11:#78c7fd;--n12:#fe9ead;--n13:#cf88c8;--n14:#7eba27;--n15:#14bbc2;--n16:#1addae;--n17:#1f99c7;--n18:#a39ece;--n19:#a6c99f;}#fig .wc{fill:none;stroke-width:2.6;stroke-linejoin:miter;display:none;transition:opacity .15s}#fig .wh{fill:none;stroke:transparent;stroke-width:14;pointer-events:none}body.netcolor #fig .wc{display:inline}body.netcolor #fig .wh{pointer-events:stroke;cursor:pointer}body.netcolor #fig .w{stroke:transparent}body.netcolor #fig .w.hot{stroke:var(--flow)}body.netfocus #fig .wc{opacity:.18}body.netfocus #fig .wc.fo{opacity:1;stroke-width:4.4}#tmk{display:none;pointer-events:none}body.netmark #tmk{display:inline}#tmk .tm{--mc:var(--muted)}#tmk rect{fill:var(--panel);fill-opacity:.92;stroke:var(--mc);stroke-width:1}#tmk text{fill:var(--mc);font:700 12px Arial,Helvetica,sans-serif;text-anchor:middle;dominant-baseline:central}#tmk line{stroke:var(--mc);stroke-width:1}body.netfocus #tmk .tm{opacity:.35}body.netfocus #tmk .tm.fo{opacity:1}</style>
+<script id="thBoot">
+/* 淺色／深色(前半,放在 head 結尾):讀出記住的選擇,畫面出現前先套用。
+   選擇存在瀏覽器 localStorage 的 'gongpei-theme'(同一網站各頁共用);沒按過就跟著系統。瀏覽器不給存時照常可切,只是不記得。
+   手寫頁(先備練習、練習台、網站首頁)各內嵌一份,改這裡要一起改。 */
+(function(){'use strict';
+var KEY='gongpei-theme',root=document.documentElement,mq=matchMedia('(prefers-color-scheme: dark)'),list=[],seen=new WeakSet(),subs=[],set=false;
+function load(){try{var v=localStorage.getItem(KEY);return v==='dark'||v==='light'?v:null;}catch(e){return undefined;}}
+var pick=load()||null;
+function walk(rs){for(var i=0;i<rs.length;i++){var r=rs[i];if(r.media&&r.cssRules&&!seen.has(r)&&/prefers-color-scheme/.test(r.media.mediaText)){seen.add(r);list.push([r,r.media.mediaText]);}if(r.cssRules){walk(r.cssRules);}}}
+function isDark(){return pick?pick==='dark':mq.matches;}
+function apply(){
+  if(pick||set){
+    Array.prototype.forEach.call(document.styleSheets,function(s){try{walk(s.cssRules);}catch(e){}});
+    list.forEach(function(a){var m=pick?a[1].replace(/\(prefers-color-scheme:\s*(dark|light)\)/g,function(x,w){return w===pick?'(min-width: 0px)':'(max-width: 0px)';}):a[1];if(a[0].media.mediaText!==m){a[0].media.mediaText=m;}});
+    if(pick){root.setAttribute('data-theme',pick);root.style.colorScheme=pick;set=true;}else{root.removeAttribute('data-theme');root.style.colorScheme='';set=false;}
+  }
+  subs.forEach(function(f){f(isDark());});
+}
+function sync(){var v=load();if(v!==undefined&&v!==pick){pick=v;apply();}}
+addEventListener('pageshow',sync);                                   /* 按「上一頁」回來 */
+addEventListener('storage',function(e){if(e.key===KEY||e.key===null){sync();}}); /* 另一個分頁改了 */
+mq.addEventListener('change',apply);
+window.gpTheme={apply:apply,onChange:function(f){subs.push(f);},toggle:function(){pick=isDark()?'light':'dark';try{localStorage.setItem(KEY,pick);}catch(e){}apply();}};
+apply();
+})();
+</script>
 </head><body>
 <div id="pausePill" hidden>已暫停</div>
 <main class="wrap">
@@ -548,18 +574,15 @@ rebuild();
 </script>
 <style>.thHead{display:flex;align-items:center;gap:8px}.thHead h1{flex:1;min-width:0}#btnTheme{flex:none;white-space:nowrap}</style>
 <script id="thJs">
-/* 淺色／深色切換(做法同 tools/assets/theme.js):預設跟著系統,按鈕切換;不使用瀏覽器儲存,重新整理回到系統設定 */
+/* 淺色／深色(後半,放在 body 結尾):切換鈕。記憶與套用在 theme_boot.js。
+   手寫頁已有 #btnTheme 就沿用;電路成品沒有,加在模式列最右邊。 */
 (function(){'use strict';
-var b=document.getElementById('btnTheme');if(!b){return;}
-var mq=matchMedia('(prefers-color-scheme: dark)'),dark=null,list=[],seen=new WeakSet();
-function walk(rs){for(var i=0;i<rs.length;i++){var r=rs[i];if(r.media&&r.cssRules&&!seen.has(r)&&/prefers-color-scheme/.test(r.media.mediaText)){seen.add(r);list.push([r,r.media.mediaText]);}if(r.cssRules){walk(r.cssRules);}}}
-function isDark(){return dark===null?mq.matches:dark;}
-function label(){b.textContent=isDark()?'☀ 淺色':'☾ 深色';}
-b.addEventListener('click',function(){dark=!isDark();
-  Array.prototype.forEach.call(document.styleSheets,function(s){try{walk(s.cssRules);}catch(e){}});
-  list.forEach(function(a){a[0].media.mediaText=a[1].replace(/\(prefers-color-scheme:\s*(dark|light)\)/g,function(x,w){return (w==='dark')===dark?'(min-width: 0px)':'(max-width: 0px)';});});
-  document.documentElement.style.colorScheme=dark?'dark':'light';label();});
-mq.addEventListener('change',label);label();
+var T=window.gpTheme,b=document.getElementById('btnTheme'),bar=document.getElementById('qzModeBar');
+if(!T){return;}
+if(!b){if(!bar){return;}b=document.createElement('button');b.type='button';b.id='btnTheme';b.className=document.getElementById('qzModeSteps').className;b.style.marginLeft='auto';bar.appendChild(b);}
+b.addEventListener('click',T.toggle);
+T.onChange(function(d){b.textContent=d?'☀ 淺色':'☾ 深色';});
+T.apply();
 })();
 </script>
 </body></html>

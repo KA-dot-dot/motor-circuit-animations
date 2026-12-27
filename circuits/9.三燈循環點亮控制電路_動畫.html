@@ -413,6 +413,31 @@ body.stlay .st-ctrl .hint,body.stlay .st-ctrl>h2{display:none}
 @media (max-width:959px) and (max-height:520px) and (orientation:landscape){#stLayout .st-fig{position:relative}#stLayout.figscroll .stView{max-height:none}}   /* 手機橫放:圖卡不固定,完整顯示 */
 </style>
 
+<script id="thBoot">/* 淺色／深色(前半,放在 head 結尾):讀出記住的選擇,畫面出現前先套用。
+   選擇存在瀏覽器 localStorage 的 'gongpei-theme'(同一網站各頁共用);沒按過就跟著系統。瀏覽器不給存時照常可切,只是不記得。
+   手寫頁(先備練習、練習台、網站首頁)各內嵌一份,改這裡要一起改。 */
+(function(){'use strict';
+var KEY='gongpei-theme',root=document.documentElement,mq=matchMedia('(prefers-color-scheme: dark)'),list=[],seen=new WeakSet(),subs=[],set=false;
+function load(){try{var v=localStorage.getItem(KEY);return v==='dark'||v==='light'?v:null;}catch(e){return undefined;}}
+var pick=load()||null;
+function walk(rs){for(var i=0;i<rs.length;i++){var r=rs[i];if(r.media&&r.cssRules&&!seen.has(r)&&/prefers-color-scheme/.test(r.media.mediaText)){seen.add(r);list.push([r,r.media.mediaText]);}if(r.cssRules){walk(r.cssRules);}}}
+function isDark(){return pick?pick==='dark':mq.matches;}
+function apply(){
+  if(pick||set){
+    Array.prototype.forEach.call(document.styleSheets,function(s){try{walk(s.cssRules);}catch(e){}});
+    list.forEach(function(a){var m=pick?a[1].replace(/\(prefers-color-scheme:\s*(dark|light)\)/g,function(x,w){return w===pick?'(min-width: 0px)':'(max-width: 0px)';}):a[1];if(a[0].media.mediaText!==m){a[0].media.mediaText=m;}});
+    if(pick){root.setAttribute('data-theme',pick);root.style.colorScheme=pick;set=true;}else{root.removeAttribute('data-theme');root.style.colorScheme='';set=false;}
+  }
+  subs.forEach(function(f){f(isDark());});
+}
+function sync(){var v=load();if(v!==undefined&&v!==pick){pick=v;apply();}}
+addEventListener('pageshow',sync);                                   /* 按「上一頁」回來 */
+addEventListener('storage',function(e){if(e.key===KEY||e.key===null){sync();}}); /* 另一個分頁改了 */
+mq.addEventListener('change',apply);
+window.gpTheme={apply:apply,onChange:function(f){subs.push(f);},toggle:function(){pick=isDark()?'light':'dark';try{localStorage.setItem(KEY,pick);}catch(e){}apply();}};
+apply();
+})();
+</script>
 </head>
 <body>
 <div id="pausePill" hidden>已暫停</div>
@@ -1441,19 +1466,15 @@ function leaveQz(){
 window.__qz={faulted:function(){return !!active;},enter:enterQz,leave:leaveQz,Q:Q,PTS:PTS,ZONE:ZONE,hits:hits,setFault:setFault,faultOf:faultOf,show:show,measure:function(n){var p=(Q[cur].pts||PTS).filter(function(x){return x[0]===n;})[0];return netOf(S.solve())[p[1]]?220:0;}};
 })();
 </script>
-<script id="thJs">/* 淺色／深色切換:預設跟著系統,按鈕切換;不使用瀏覽器儲存,重新整理回到系統設定 */
+<script id="thJs">/* 淺色／深色(後半,放在 body 結尾):切換鈕。記憶與套用在 theme_boot.js。
+   手寫頁已有 #btnTheme 就沿用;電路成品沒有,加在模式列最右邊。 */
 (function(){'use strict';
-var bar=document.getElementById('qzModeBar');if(!bar){return;}
-var mq=matchMedia('(prefers-color-scheme: dark)'),dark=null,list=[],seen=new WeakSet();
-function walk(rs){for(var i=0;i<rs.length;i++){var r=rs[i];if(r.media&&r.cssRules&&!seen.has(r)&&/prefers-color-scheme/.test(r.media.mediaText)){seen.add(r);list.push([r,r.media.mediaText]);}if(r.cssRules){walk(r.cssRules);}}}
-var b=document.createElement('button');b.type='button';b.id='btnTheme';b.className=document.getElementById('qzModeSteps').className;b.style.marginLeft='auto';bar.appendChild(b);
-function isDark(){return dark===null?mq.matches:dark;}
-function label(){b.textContent=isDark()?'☀ 淺色':'☾ 深色';}
-b.addEventListener('click',function(){dark=!isDark();
-  Array.prototype.forEach.call(document.styleSheets,function(s){try{walk(s.cssRules);}catch(e){}});
-  list.forEach(function(a){a[0].media.mediaText=a[1].replace(/\(prefers-color-scheme:\s*(dark|light)\)/g,function(x,w){return (w==='dark')===dark?'(min-width: 0px)':'(max-width: 0px)';});});
-  document.documentElement.style.colorScheme=dark?'dark':'light';label();});
-mq.addEventListener('change',label);label();
+var T=window.gpTheme,b=document.getElementById('btnTheme'),bar=document.getElementById('qzModeBar');
+if(!T){return;}
+if(!b){if(!bar){return;}b=document.createElement('button');b.type='button';b.id='btnTheme';b.className=document.getElementById('qzModeSteps').className;b.style.marginLeft='auto';bar.appendChild(b);}
+b.addEventListener('click',T.toggle);
+T.onChange(function(d){b.textContent=d?'☀ 淺色':'☾ 深色';});
+T.apply();
 })();
 </script>
 <script id="stJs">

@@ -56,7 +56,33 @@ body:not(.wm) .gi,body:not(.wm) .go,body:not(.wm) .ge{display:none}
 body.vmon:not(.wm) .tr,body.vmon:not(.wm) .th{pointer-events:all}body.vmon:not(.wm) .tr{cursor:pointer}
 .vmr,.vmb{fill:none;stroke-width:3.5;pointer-events:none}.vmr{stroke:var(--on)}.vmb{stroke:var(--ink)}
 #vmRead{margin:0 0 8px;padding:8px 12px;border:1px solid var(--ln);border-radius:8px;background:var(--p);line-height:1.5}#vmRead .v{font-weight:700;font-variant-numeric:tabular-nums}#vmRead .v220{color:var(--on)}#vmRead .v0{color:var(--mu)}
-</style></head><body class="wm">
+</style><script id="thBoot">
+/* 淺色／深色(前半,放在 head 結尾):讀出記住的選擇,畫面出現前先套用。
+   選擇存在瀏覽器 localStorage 的 'gongpei-theme'(同一網站各頁共用);沒按過就跟著系統。瀏覽器不給存時照常可切,只是不記得。
+   手寫頁(先備練習、練習台、網站首頁)各內嵌一份,改這裡要一起改。 */
+(function(){'use strict';
+var KEY='gongpei-theme',root=document.documentElement,mq=matchMedia('(prefers-color-scheme: dark)'),list=[],seen=new WeakSet(),subs=[],set=false;
+function load(){try{var v=localStorage.getItem(KEY);return v==='dark'||v==='light'?v:null;}catch(e){return undefined;}}
+var pick=load()||null;
+function walk(rs){for(var i=0;i<rs.length;i++){var r=rs[i];if(r.media&&r.cssRules&&!seen.has(r)&&/prefers-color-scheme/.test(r.media.mediaText)){seen.add(r);list.push([r,r.media.mediaText]);}if(r.cssRules){walk(r.cssRules);}}}
+function isDark(){return pick?pick==='dark':mq.matches;}
+function apply(){
+  if(pick||set){
+    Array.prototype.forEach.call(document.styleSheets,function(s){try{walk(s.cssRules);}catch(e){}});
+    list.forEach(function(a){var m=pick?a[1].replace(/\(prefers-color-scheme:\s*(dark|light)\)/g,function(x,w){return w===pick?'(min-width: 0px)':'(max-width: 0px)';}):a[1];if(a[0].media.mediaText!==m){a[0].media.mediaText=m;}});
+    if(pick){root.setAttribute('data-theme',pick);root.style.colorScheme=pick;set=true;}else{root.removeAttribute('data-theme');root.style.colorScheme='';set=false;}
+  }
+  subs.forEach(function(f){f(isDark());});
+}
+function sync(){var v=load();if(v!==undefined&&v!==pick){pick=v;apply();}}
+addEventListener('pageshow',sync);                                   /* 按「上一頁」回來 */
+addEventListener('storage',function(e){if(e.key===KEY||e.key===null){sync();}}); /* 另一個分頁改了 */
+mq.addEventListener('change',apply);
+window.gpTheme={apply:apply,onChange:function(f){subs.push(f);},toggle:function(){pick=isDark()?'light':'dark';try{localStorage.setItem(KEY,pick);}catch(e){}apply();}};
+apply();
+})();
+</script>
+</head><body class="wm">
 <div id="pz" hidden>已暫停</div><div id="tst" hidden></div><main class="wrap">
 <div class="thHead"><h1>工配練習台（控制電路）</h1><button type="button" id="btnTheme"></button></div>
 <div class="hint"><span id="sub"></span><button id="bh" type="button" aria-expanded="false" aria-controls="hp">說明</button></div>
@@ -536,14 +562,15 @@ aHint();loadYD();
 })();
 </script><style>.thHead{display:flex;align-items:center;gap:8px;margin-bottom:6px}.thHead h1{flex:1;min-width:0}#btnTheme{flex:none;white-space:nowrap}</style>
 <script id="thJs">
-/* 淺色／深色切換:預設跟著系統,按鈕切換(改 <html data-theme>,配色沿用上面既有規則);不使用瀏覽器儲存,重新整理回到系統設定 */
+/* 淺色／深色(後半,放在 body 結尾):切換鈕。記憶與套用在 theme_boot.js。
+   手寫頁已有 #btnTheme 就沿用;電路成品沒有,加在模式列最右邊。 */
 (function(){'use strict';
-var b=document.getElementById('btnTheme'),root=document.documentElement;if(!b){return;}
-var mq=matchMedia('(prefers-color-scheme: dark)');
-function isDark(){var t=root.getAttribute('data-theme');return t?t==='dark':mq.matches;}
-function label(){b.textContent=isDark()?'☀ 淺色':'☾ 深色';}
-b.addEventListener('click',function(){var d=!isDark();root.setAttribute('data-theme',d?'dark':'light');root.style.colorScheme=d?'dark':'light';label();});
-mq.addEventListener('change',label);label();
+var T=window.gpTheme,b=document.getElementById('btnTheme'),bar=document.getElementById('qzModeBar');
+if(!T){return;}
+if(!b){if(!bar){return;}b=document.createElement('button');b.type='button';b.id='btnTheme';b.className=document.getElementById('qzModeSteps').className;b.style.marginLeft='auto';bar.appendChild(b);}
+b.addEventListener('click',T.toggle);
+T.onChange(function(d){b.textContent=d?'☀ 淺色':'☾ 深色';});
+T.apply();
 })();
 </script>
 </body></html>
