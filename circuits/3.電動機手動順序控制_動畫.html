@@ -2073,7 +2073,8 @@ var Q=[
   why:['四種故障都是「T1 不計時、MC2 不通電」，現象完全一樣，只能量電壓分辨。','測點 1（MC2 常閉接點上端）、測點 2（MC2 常閉接點下端）有 220 V，測點 3（MC1 常開接點下端）卻是 0 V。','電壓在 MC1 常開接點兩側中斷，所以是這顆接點開路。若是 T1 線圈燒毀，測點 4 也會有 220 V。']}
 
 ];
-
+/* 選擇題模式不顯示原動畫的「挑戰題」卡片;測試步驟頁照舊 */
+(function(){var s=document.createElement('style');s.textContent='body.qzmode #quiz{display:none!important}';document.head.appendChild(s);})();
 /* ---- 故障注入與還原 ---- */
 var active=null,curF=null,lastE=null,lastL=null,lastE0=null,lastL0=null;
 function setFault(f){
